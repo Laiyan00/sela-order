@@ -1,1 +1,2523 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Sela Kopi &amp; Dapur — Pesan Menu</title>
 
+  <!-- Google Fonts: Bricolage Grotesque & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            canvas: 'var(--bg-canvas)',
+            surface: 'var(--bg-surface)',
+            subtle: 'var(--bg-subtle)',
+            ink: 'var(--ink-primary)',
+            muted: 'var(--ink-secondary)',
+            pine: 'var(--accent-pine)',
+            'pine-hover': 'var(--accent-pine-hover)',
+            'pine-soft': 'var(--accent-pine-soft)',
+            amber: 'var(--accent-amber)',
+            'amber-soft': 'var(--accent-amber-soft)',
+            hairline: 'var(--border-hairline)',
+            danger: 'var(--danger)',
+            'danger-soft': 'var(--danger-soft)'
+          },
+          fontFamily: {
+            display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & GPU MOTION VARIABLES
+       ===================================================================== */
+    :root {
+      color-scheme: light;
+      --bg-canvas: #F6F5F1;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #ECECE6;
+      --ink-primary: #171D1A;
+      --ink-secondary: #535E58;
+      --accent-pine: #1B4D3E;
+      --accent-pine-hover: #143B30;
+      --accent-pine-soft: #E5EFEA;
+      --accent-amber: #B45309;
+      --accent-amber-soft: #FEF3C7;
+      --border-hairline: #DFE2DC;
+      --danger: #B91C1C;
+      --danger-soft: #FEE2E2;
+
+      /* Motion Tokens */
+      --ease-natural: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+      --dur-fast: 180ms;
+      --dur-med: 320ms;
+      --dur-slow: 460ms;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .focus-ring:focus-visible {
+      outline: 2px solid var(--accent-pine);
+      outline-offset: 2px;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* =====================================================================
+       2. ENTRANCE HERO & TOOLBAR
+       ===================================================================== */
+    @keyframes heroFadeUp {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 14px, 0);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+    .hero-enter {
+      animation: heroFadeUp var(--dur-slow) var(--ease-natural) both;
+    }
+    .hero-enter-delay {
+      animation: heroFadeUp var(--dur-slow) var(--ease-natural) 60ms both;
+    }
+
+    /* =====================================================================
+       3. SEGMENTED CONTROL (Makan di tempat / Bawa pulang) — PURE TRANSFORM
+       ===================================================================== */
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      position: relative;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 9999px;
+      padding: 4px;
+    }
+    .mode-pill {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: calc(50% - 4px);
+      height: calc(100% - 8px);
+      border-radius: 9999px;
+      background: var(--bg-surface);
+      box-shadow: 0 2px 8px rgba(23, 29, 26, 0.08);
+      pointer-events: none;
+      transform: translate3d(0%, 0, 0);
+      transition: transform 340ms var(--ease-natural);
+    }
+    .mode-switch[data-mode="takeaway"] .mode-pill {
+      transform: translate3d(100%, 0, 0);
+    }
+    .mode-btn {
+      position: relative;
+      z-index: 1;
+      transition: opacity var(--dur-fast) ease;
+    }
+
+    /* =====================================================================
+       4. 3-PART PURE-GPU SLIDING PILL INDICATOR (CATEGORY TABS)
+       ===================================================================== */
+    #category-tablist {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .cat-pill-part {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 38px;
+      background: var(--accent-pine);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transition: transform 340ms var(--ease-natural), opacity 200ms ease;
+    }
+    #cat-pill-cap-l {
+      width: 20px;
+      border-radius: 19px 0 0 19px;
+    }
+    #cat-pill-mid {
+      width: 1px;
+      transform-origin: 0 50%;
+    }
+    #cat-pill-cap-r {
+      width: 20px;
+      border-radius: 0 19px 19px 0;
+    }
+    .cat-tab {
+      position: relative;
+      z-index: 1;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 19px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      transition: opacity var(--dur-fast) ease;
+    }
+    .cat-tab[aria-selected="true"] {
+      color: #FFFFFF;
+    }
+    .cat-scroll-mask {
+      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+      mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+    }
+
+    /* =====================================================================
+       5. MENU CARDS — GPU ::after SHADOW LIFT & STAGGERED FADE-UP
+       ===================================================================== */
+    #menu-grid {
+      transition: opacity 130ms var(--ease-exit), transform 130ms var(--ease-exit);
+    }
+    #menu-grid.grid-exit {
+      opacity: 0;
+      transform: translate3d(0, 10px, 0) scale(0.985);
+    }
+
+    @keyframes cardFadeUp {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 22px, 0) scale(0.975);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+    .card-fade-up {
+      animation: cardFadeUp var(--dur-slow) var(--ease-natural) both;
+      animation-delay: calc(min(var(--i, 0), 9) * 42ms);
+    }
+
+    .menu-card {
+      position: relative;
+      border-radius: 14px;
+      transform: translate3d(0, 0, 0) scale(1);
+      transition: transform var(--dur-med) var(--ease-natural);
+    }
+    /* Pre-rendered elevated shadow on ::after (GPU opacity only) */
+    .menu-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: 0 20px 38px -14px rgba(23, 29, 26, 0.16), 0 6px 16px -6px rgba(23, 29, 26, 0.08);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-med) var(--ease-natural);
+      z-index: -1;
+    }
+    .card-media-inner {
+      transform: scale(1);
+      transition: transform var(--dur-slow) var(--ease-natural);
+    }
+
+    @media (hover: hover) {
+      .menu-card:not(.is-soldout):hover {
+        transform: translate3d(0, -5px, 0) scale(1.015);
+      }
+      .menu-card:not(.is-soldout):hover::after {
+        opacity: 1;
+      }
+      .menu-card:not(.is-soldout):hover .card-media-inner {
+        transform: scale(1.045);
+      }
+    }
+    .menu-card:not(.is-soldout):focus-visible {
+      transform: translate3d(0, -5px, 0) scale(1.015);
+    }
+    .menu-card:not(.is-soldout):focus-visible::after {
+      opacity: 1;
+    }
+    .menu-card:not(.is-soldout):active {
+      transform: translate3d(0, -1px, 0) scale(0.985);
+    }
+
+    /* Pulse jumlah hasil menu */
+    @keyframes countPop {
+      0% { opacity: 0.45; transform: translate3d(0, -4px, 0) scale(0.96); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    .count-pop {
+      animation: countPop 240ms var(--ease-natural);
+    }
+
+    /* =====================================================================
+       6. ADD-TO-CART RIPPLE, CART SPRING BOUNCE, HALO & BADGE TICKER
+       ===================================================================== */
+    .btn-add-menu {
+      position: relative;
+      overflow: hidden;
+      min-width: 96px;
+      transform: scale(1);
+      transition: transform var(--dur-fast) var(--ease-natural);
+    }
+    .btn-add-menu:active {
+      transform: scale(0.93);
+    }
+    .btn-add-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: opacity 160ms ease, transform 180ms var(--ease-natural);
+    }
+    .btn-add-label.is-hidden {
+      opacity: 0;
+      transform: translate3d(0, -6px, 0);
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .btn-add-label-done {
+      position: absolute;
+      inset: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      opacity: 0;
+      transform: translate3d(0, 6px, 0);
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 200ms var(--ease-spring);
+    }
+    .btn-add-menu.is-added .btn-add-label-done {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    @keyframes rippleBurst {
+      from { transform: translate(-50%, -50%) scale(0); opacity: 0.35; }
+      to { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+    }
+    .ripple-dot {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      pointer-events: none;
+      animation: rippleBurst 440ms var(--ease-natural) forwards;
+    }
+
+    /* Multi-keyframe Cart Icon Spring Bounce */
+    @keyframes cartSpring {
+      0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+      20% { transform: translate3d(0, -4px, 0) scale(1.28) rotate(-12deg); }
+      45% { transform: translate3d(0, 1px, 0) scale(0.92) rotate(9deg); }
+      72% { transform: translate3d(0, -1px, 0) scale(1.09) rotate(-4deg); }
+      100% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+    }
+    .cart-spring {
+      animation: cartSpring 520ms var(--ease-natural);
+      transform-origin: center;
+    }
+
+    /* Expanding Halo Ring on Cart Button */
+    .cart-halo-wrap {
+      position: relative;
+    }
+    .cart-halo-wrap::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 2px solid var(--accent-pine);
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1);
+    }
+    @keyframes haloExpand {
+      0% { transform: scale(1); opacity: 0.48; }
+      100% { transform: scale(1.32); opacity: 0; }
+    }
+    .cart-halo-wrap.is-haloing::after {
+      animation: haloExpand 480ms var(--ease-natural) forwards;
+    }
+
+    /* Numeric Badge Pop / Roll */
+    @keyframes badgeRollUp {
+      0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.65); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    .badge-pop {
+      animation: badgeRollUp 320ms var(--ease-spring);
+    }
+
+    /* =====================================================================
+       7. ORDER DRAWER (STATIC BLUR SCRIM + GPU SLIDE-IN + FLIP)
+       ===================================================================== */
+    .scrim-blur {
+      background: rgba(23, 29, 26, 0.38);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-med) var(--ease-natural);
+    }
+    .scrim-blur.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #order-drawer-panel {
+      transform: translate3d(100%, 0, 0);
+      transition: transform 380ms var(--ease-natural);
+    }
+    #order-drawer-panel.is-open {
+      transform: translate3d(0, 0, 0);
+    }
+
+    /* Tactile stepper +/- */
+    .qty-btn {
+      transform: scale(1);
+      transition: transform 140ms var(--ease-natural);
+    }
+    .qty-btn:active {
+      transform: scale(0.86);
+    }
+
+    /* GPU Vertical Digit Ticker */
+    @keyframes digitUp {
+      from { opacity: 0; transform: translate3d(0, 10px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes digitDown {
+      from { opacity: 0; transform: translate3d(0, -10px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    .digit-up { animation: digitUp 220ms var(--ease-spring); }
+    .digit-down { animation: digitDown 220ms var(--ease-spring); }
+
+    @keyframes rowPulse {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.015); }
+      100% { transform: scale(1); }
+    }
+    .row-pulse { animation: rowPulse 260ms var(--ease-natural); }
+
+    @keyframes totalMicroPop {
+      from { opacity: 0.6; transform: translate3d(0, 4px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    .total-pop { animation: totalMicroPop 220ms var(--ease-natural); }
+
+    /* Exiting cart row (FLIP step 1) */
+    .cart-row.is-exiting {
+      opacity: 0;
+      transform: translate3d(44px, 0, 0) scale(0.96);
+      transition: opacity 220ms var(--ease-exit), transform 220ms var(--ease-exit);
+    }
+
+    /* =====================================================================
+       8. MODALS (CUSTOMIZATION & RECEIPT) + CHECKMARK DRAW
+       ===================================================================== */
+    .modal-card {
+      opacity: 0;
+      transform: translate3d(0, 20px, 0) scale(0.96);
+      transition: opacity var(--dur-med) var(--ease-natural), transform var(--dur-med) var(--ease-natural);
+    }
+    .modal-card.is-open {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    @keyframes checkStroke {
+      from { stroke-dashoffset: 48; }
+      to { stroke-dashoffset: 0; }
+    }
+    .check-stroke {
+      stroke-dasharray: 48;
+      stroke-dashoffset: 48;
+      animation: checkStroke 560ms 180ms var(--ease-natural) forwards;
+    }
+
+    /* Toast */
+    @keyframes toastSlideUp {
+      from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.96); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    .toast-enter {
+      animation: toastSlideUp 240ms var(--ease-natural) both;
+    }
+
+    /* Mobile Floating Cart Bar Layered Morph */
+    .floating-bar-shell {
+      position: relative;
+      border-radius: 9999px;
+      overflow: hidden;
+      transform: translate3d(0, 0, 0);
+      transition: transform 280ms var(--ease-natural);
+    }
+    .floating-bar-shell:active {
+      transform: scale(0.985);
+    }
+    .floating-bar-layer {
+      transition: opacity 260ms var(--ease-natural), transform 260ms var(--ease-natural);
+    }
+
+    /* Hormati prefers-reduced-motion */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .check-stroke { stroke-dashoffset: 0; }
+    }
+
+    /* Cetak khusus area struk */
+    @media print {
+      body * { visibility: hidden; }
+      #receipt-print-area, #receipt-print-area * { visibility: visible; }
+      #receipt-print-area {
+        position: fixed;
+        inset: 0;
+        background: #FFFFFF !important;
+        padding: 20px !important;
+        box-shadow: none !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-canvas text-ink antialiased min-h-screen flex flex-col">
+
+  <!-- Skip Link Aksesibilitas -->
+  <a
+    href="#menu-section"
+    class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:bg-pine focus:text-white focus:px-4 focus:py-2 focus:rounded-lg focus:text-sm focus:font-semibold focus-ring"
+  >
+    Loncat ke daftar menu
+  </a>
+
+  <!-- Header Sticky Minimalis -->
+  <header class="sticky top-0 z-30 bg-[#F6F5F1]/92 backdrop-blur-md border-b border-hairline">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Wordmark & Jam Buka -->
+      <a href="#" class="flex items-center gap-2.5 shrink-0 rounded-lg focus-ring" aria-label="Sela Kopi & Dapur, kembali ke atas">
+        <span class="w-9 h-9 rounded-xl bg-pine text-white flex items-center justify-center shrink-0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="4.5" y="9.5" width="11" height="9.5" rx="3" stroke="currentColor" stroke-width="1.9" />
+            <path d="M15.5 11.5h1.8a2.2 2.2 0 0 1 0 4.4h-1.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+            <path d="M9.6 7.4c0-2.5 1.9-4.1 4.5-4.4-.3 2.6-2 4.4-4.5 4.4Z" fill="#CFE4D8" />
+          </svg>
+        </span>
+        <span class="leading-tight">
+          <span class="font-display font-bold text-base sm:text-lg tracking-tight text-ink block whitespace-nowrap">
+            Sela Kopi &amp; Dapur
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted">
+            <span class="w-1.5 h-1.5 rounded-full bg-pine" aria-hidden="true"></span>
+            Buka · 07.30–22.00
+          </span>
+        </span>
+      </a>
+
+      <!-- Search Input Desktop (lg+) -->
+      <div class="hidden lg:flex flex-1 max-w-md mx-4">
+        <div class="relative w-full">
+          <label for="search-desktop" class="sr-only">Cari menu kopi, teh, atau makanan</label>
+          <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+          </svg>
+          <input
+            id="search-desktop"
+            type="search"
+            placeholder="Cari menu favorit... (tekan /)"
+            autocomplete="off"
+            class="w-full bg-surface border border-hairline rounded-full pl-10 pr-10 py-2 text-sm text-ink placeholder:text-muted/80 focus-ring"
+          />
+          <button
+            type="button"
+            id="clear-search-desktop"
+            class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-muted hover:text-ink hover:bg-subtle focus-ring"
+            aria-label="Hapus pencarian"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tombol Pesanan Desktop (lg+) -->
+      <button
+        type="button"
+        id="header-cart-btn"
+        class="cart-halo-wrap hidden lg:inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-sm font-semibold border border-hairline bg-surface text-ink shrink-0 focus-ring"
+        aria-label="Buka laci pesanan"
+      >
+        <svg id="header-cart-icon" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M6 7h12l-1 13H7L6 7Z" stroke-linejoin="round" />
+          <path d="M9 7a3 3 0 0 1 6 0" stroke-linecap="round" />
+        </svg>
+        <span>Pesanan</span>
+        <span
+          id="header-cart-badge"
+          class="tabular-nums text-xs font-bold min-w-[22px] h-[22px] px-1.5 rounded-full inline-flex items-center justify-center bg-subtle text-muted"
+        >0</span>
+        <span id="header-cart-subtotal" class="tabular-nums text-xs font-semibold pl-2 border-l border-current/20 hidden">
+          Rp 0
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Compact Editorial Hero Strip -->
+  <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-5">
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+      <div class="hero-enter max-w-xl">
+        <h1 class="font-display font-bold text-2xl sm:text-3xl tracking-tight text-ink leading-tight">
+          Pesan langsung dari meja atau ambil cepat
+        </h1>
+        <p class="text-sm text-muted mt-1.5 leading-relaxed">
+          Espresso single origin, seduhan teh pilihan, dan hidangan dapur hangat yang diracik saat dipesan.
+        </p>
+      </div>
+
+      <!-- Synced Segmented Control: Makan di tempat / Bawa pulang -->
+      <div class="hero-enter-delay flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
+        <div
+          id="hero-mode-switch"
+          class="mode-switch w-full sm:w-[276px]"
+          data-mode="dine-in"
+          role="group"
+          aria-label="Pilih tipe pesanan"
+        >
+          <span class="mode-pill" aria-hidden="true"></span>
+          <button type="button" data-mode-btn="dine-in" aria-pressed="true" class="mode-btn py-2 px-3 text-xs font-semibold text-ink focus-ring rounded-full whitespace-nowrap">
+            Makan di tempat
+          </button>
+          <button type="button" data-mode-btn="takeaway" aria-pressed="false" class="mode-btn py-2 px-3 text-xs font-semibold text-muted focus-ring rounded-full whitespace-nowrap">
+            Bawa pulang
+          </button>
+        </div>
+
+        <!-- Inline Quick Table Picker / Estimasi Ambil -->
+        <div id="hero-mode-meta" class="text-xs font-medium text-muted flex items-center gap-2 shrink-0">
+          <!-- Diisi dinamis via JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Search Mobile & Tablet (< lg) -->
+    <div class="lg:hidden mt-4">
+      <div class="relative">
+        <label for="search-mobile" class="sr-only">Cari menu kopi, teh, atau makanan</label>
+        <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+        </svg>
+        <input
+          id="search-mobile"
+          type="search"
+          placeholder="Cari kopi, matcha, nasi bakar, cheesecake..."
+          autocomplete="off"
+          class="w-full bg-surface border border-hairline rounded-full pl-10 pr-10 py-2.5 text-sm text-ink placeholder:text-muted/80 focus-ring"
+        />
+        <button
+          type="button"
+          id="clear-search-mobile"
+          class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-muted hover:text-ink hover:bg-subtle focus-ring"
+          aria-label="Hapus pencarian"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sticky Zero-Collision Toolbar -->
+  <nav
+    aria-label="Filter kategori dan urutan menu"
+    class="sticky top-16 z-20 bg-[#F6F5F1]/94 backdrop-blur-md border-y border-hairline py-2.5"
+  >
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 md:gap-4">
+        <!-- Scrollable Category Strip dengan 3-Part Pure-GPU Sliding Pill -->
+        <div class="min-w-0 flex-1 overflow-x-auto no-scrollbar cat-scroll-mask pr-6">
+          <div id="category-tablist" role="tablist" aria-label="Kategori menu" class="py-0.5">
+            <!-- 3-part pure GPU sliding pill indicator -->
+            <span id="cat-pill-cap-l" class="cat-pill-part" aria-hidden="true"></span>
+            <span id="cat-pill-mid" class="cat-pill-part" aria-hidden="true"></span>
+            <span id="cat-pill-cap-r" class="cat-pill-part" aria-hidden="true"></span>
+            <!-- Tab kategori dirender via JS -->
+          </div>
+        </div>
+
+        <!-- Vertical divider pada md+ -->
+        <div class="hidden md:block w-px h-7 bg-hairline shrink-0" aria-hidden="true"></div>
+
+        <!-- Item count & Dropdown Urutkan -->
+        <div class="flex items-center justify-between md:justify-end gap-3 shrink-0">
+          <p id="results-count" class="text-xs font-semibold text-muted tabular-nums whitespace-nowrap" aria-live="polite">
+            16 menu
+          </p>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <label for="sort-select" class="text-xs font-medium text-muted whitespace-nowrap">Urutkan</label>
+            <div class="relative">
+              <select
+                id="sort-select"
+                class="appearance-none min-w-[158px] bg-surface border border-hairline rounded-lg pl-3 pr-8 py-2 text-xs font-semibold text-ink focus-ring cursor-pointer"
+              >
+                <option value="popular">Paling Populer</option>
+                <option value="price-asc">Harga Terendah</option>
+                <option value="price-desc">Harga Tertinggi</option>
+                <option value="name-asc">Nama A–Z</option>
+              </select>
+              <svg class="w-4 h-4 text-muted absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Menu Grid Utama -->
+  <main id="menu-section" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28 lg:pb-16 flex-1">
+    <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+
+    <!-- Empty State Pencarian -->
+    <div
+      id="empty-state"
+      class="hidden bg-surface border border-hairline rounded-xl p-10 text-center max-w-md mx-auto mt-6 card-fade-up"
+    >
+      <div class="w-12 h-12 rounded-full bg-subtle text-muted mx-auto flex items-center justify-center mb-3">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+        </svg>
+      </div>
+      <h2 id="empty-state-title" class="font-display font-bold text-lg text-ink">Menu tidak ditemukan</h2>
+      <p class="text-sm text-muted mt-1 leading-relaxed">
+        Coba kata kunci lain seperti es kopi, matcha, nasi bakar, atau cheesecake.
+      </p>
+      <button
+        type="button"
+        id="reset-filter-btn"
+        class="mt-5 inline-flex items-center justify-center bg-pine hover:bg-pine-hover text-white text-xs font-semibold px-5 py-2.5 rounded-full focus-ring"
+      >
+        Reset filter &amp; pencarian
+      </button>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-hairline bg-surface/60 mt-auto pb-24 lg:pb-0">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted">
+      <p>Sela Kopi &amp; Dapur · Setiap hari 07.30–22.00 WIB</p>
+      <p>Gunakan kode promo <strong class="text-ink">SELAPAGI</strong> atau <strong class="text-ink">HEMAT10</strong> di keranjang</p>
+    </div>
+  </footer>
+
+  <!-- Floating Mobile Cart Bar (< lg) -->
+  <div class="lg:hidden fixed bottom-4 inset-x-4 z-40 pb-[env(safe-area-inset-bottom)] pointer-events-none">
+    <button
+      type="button"
+      id="floating-cart-btn"
+      class="cart-halo-wrap pointer-events-auto floating-bar-shell w-full h-[58px] focus-ring"
+      aria-label="Lihat pesanan Anda"
+    >
+      <!-- Layer Kosong -->
+      <span
+        id="floating-layer-empty"
+        class="floating-bar-layer absolute inset-0 bg-surface border border-hairline shadow-[0_10px_28px_rgba(23,29,26,0.12)] px-4 flex items-center justify-between"
+      >
+        <span class="flex items-center gap-2.5 text-ink">
+          <svg class="w-4 h-4 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M6 7h12l-1 13H7L6 7Z" stroke-linejoin="round" />
+            <path d="M9 7a3 3 0 0 1 6 0" stroke-linecap="round" />
+          </svg>
+          <span class="text-sm font-semibold">Keranjang kosong</span>
+        </span>
+        <span class="text-xs font-semibold text-pine">Pilih menu</span>
+      </span>
+
+      <!-- Layer Aktif (Pandan Pine) -->
+      <span
+        id="floating-layer-filled"
+        class="floating-bar-layer absolute inset-0 bg-pine text-white shadow-[0_14px_32px_rgba(27,77,62,0.34)] px-4 flex items-center justify-between opacity-0 pointer-events-none"
+      >
+        <span class="flex items-center gap-3">
+          <span class="relative inline-flex items-center justify-center">
+            <svg id="floating-cart-icon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M6 7h12l-1 13H7L6 7Z" stroke-linejoin="round" />
+              <path d="M9 7a3 3 0 0 1 6 0" stroke-linecap="round" />
+            </svg>
+            <span
+              id="floating-cart-badge"
+              class="tabular-nums absolute -top-1.5 -right-2 bg-white text-pine font-bold text-[10px] min-w-[18px] h-[18px] px-1 rounded-full inline-flex items-center justify-center"
+            >0</span>
+          </span>
+          <span class="text-left leading-tight pl-1">
+            <span id="floating-item-label" class="block text-[11px] text-white/85 font-medium">0 item</span>
+            <span id="floating-subtotal" class="block font-display text-sm font-bold tabular-nums">Rp 0</span>
+          </span>
+        </span>
+        <span class="text-xs font-semibold bg-white/15 px-3.5 py-2 rounded-full whitespace-nowrap">Lihat Pesanan</span>
+      </span>
+    </button>
+  </div>
+
+  <!-- Order Drawer (Slide-Over Kanan + Fixed Backdrop Blur Scrim) -->
+  <div id="order-drawer" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div id="drawer-backdrop" class="scrim-blur absolute inset-0"></div>
+    <div
+      id="order-drawer-panel"
+      class="absolute right-0 top-0 bottom-0 w-full sm:max-w-[440px] bg-surface border-l border-hairline shadow-2xl flex flex-col"
+    >
+      <!-- Header Drawer -->
+      <div class="px-5 py-4 border-b border-hairline flex items-center justify-between shrink-0">
+        <div>
+          <h2 id="drawer-title" class="font-display font-bold text-lg text-ink leading-tight">Pesanan Anda</h2>
+          <p id="drawer-subtitle" class="text-xs text-muted mt-0.5 tabular-nums">0 item dipilih</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="drawer-clear-btn"
+            class="text-xs font-semibold text-muted hover:text-danger px-2.5 py-1.5 rounded-lg focus-ring"
+          >
+            Kosongkan
+          </button>
+          <button
+            type="button"
+            id="drawer-close-btn"
+            class="w-9 h-9 rounded-full bg-subtle text-ink flex items-center justify-center focus-ring"
+            aria-label="Tutup laci pesanan"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Konten Scrollable -->
+      <div id="drawer-body" class="flex-1 overflow-y-auto min-h-0 px-5 py-4 space-y-5"></div>
+
+      <!-- Footer Sticky -->
+      <div id="drawer-footer" class="px-5 py-4 border-t border-hairline bg-canvas/70 shrink-0"></div>
+    </div>
+  </div>
+
+  <!-- Customization Modal -->
+  <div id="item-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="item-modal-title">
+    <div id="item-modal-backdrop" class="scrim-blur absolute inset-0"></div>
+    <div id="item-modal-card" class="modal-card relative w-full sm:max-w-lg bg-surface rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden border border-hairline shadow-2xl">
+      <div id="item-modal-content" class="flex flex-col flex-1 min-h-0 overflow-hidden"></div>
+    </div>
+  </div>
+
+  <!-- Digital Receipt Confirmation Modal -->
+  <div id="receipt-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="receipt-modal-title">
+    <div id="receipt-modal-backdrop" class="scrim-blur absolute inset-0 no-print"></div>
+    <div id="receipt-modal-card" class="modal-card relative w-full max-w-md max-h-[92vh] overflow-y-auto no-scrollbar">
+      <div id="receipt-print-area" class="drop-shadow-2xl">
+        <!-- Tepi kertas bergerigi atas (SVG pattern) -->
+        <svg class="w-full h-3 block text-surface" viewBox="0 0 320 12" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 12L10 0L20 12L30 0L40 12L50 0L60 12L70 0L80 12L90 0L100 12L110 0L120 12L130 0L140 12L150 0L160 12L170 0L180 12L190 0L200 12L210 0L220 12L230 0L240 12L250 0L260 12L270 0L280 12L290 0L300 12L310 0L320 12Z" fill="currentColor" />
+        </svg>
+        <div id="receipt-modal-content" class="bg-surface px-6 py-5"></div>
+        <!-- Tepi kertas bergerigi bawah -->
+        <svg class="w-full h-3 block text-surface" viewBox="0 0 320 12" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 0L10 12L20 0L30 12L40 0L50 12L60 0L70 12L80 0L90 12L100 0L110 12L120 0L130 12L140 0L150 12L160 0L170 12L180 0L190 12L200 0L210 12L220 0L230 12L240 0L250 12L260 0L270 12L280 0L290 12L300 0L310 12L320 0Z" fill="currentColor" />
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack (Atas Kanan) -->
+  <div
+    id="toast-container"
+    class="fixed top-[72px] right-4 left-4 sm:left-auto z-[80] flex flex-col items-end gap-2 pointer-events-none no-print"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+  ></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. KONFIGURASI, KODE PROMO & DATA 16 MENU
+         ===================================================================== */
+      const STORAGE_KEY = 'sela_kopi_dapur_v4';
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      const CATEGORIES = ['Semua', 'Kopi & Espresso', 'Non-Kopi', 'Makanan Berat', 'Roti & Kue'];
+
+      const PROMOS = {
+        SELAPAGI: { type: 'percent', value: 15, maxDiscount: 25000, minSubtotal: 0, label: 'Diskon 15% (SELAPAGI)' },
+        HEMAT10: { type: 'fixed', value: 10000, minSubtotal: 50000, label: 'Diskon Rp 10.000 (HEMAT10)' }
+      };
+
+      const DRINK_QUICK_NOTES = ['Es sedikit', 'Gula dipisah', 'Kurang manis'];
+      const FOOD_QUICK_NOTES = ['Tanpa daun bawang', 'Sambal dipisah', 'Ekstra hangat'];
+
+      const MENU_ITEMS = [
+        // Kopi & Espresso (5)
+        {
+          id: 'es-kopi-sela', n: 1, name: 'Es Kopi Sela', category: 'Kopi & Espresso', type: 'drink',
+          price: 26000, stock: 22, badge: 'Terlaris', popular: 100, artBg: '#F2EDE4',
+          description: 'Espresso house blend dengan gula aren organik dan susu oat lembut yang menyegarkan.'
+        },
+        {
+          id: 'flat-white-single-origin', n: 2, name: 'Flat White Single Origin', category: 'Kopi & Espresso', type: 'drink',
+          price: 32000, stock: 16, badge: 'Favorit', popular: 94, artBg: '#EFECE6',
+          description: 'Double ristretto biji pilihan berpadu microfoam halus dengan motif tulip.'
+        },
+        {
+          id: 'v60-floral-gayo', n: 3, name: 'V60 Floral Gayo', category: 'Kopi & Espresso', type: 'drink',
+          price: 35000, stock: 4, badge: 'Baru', popular: 86, artBg: '#F3ECE5',
+          description: 'Seduhan manual pour-over Gayo beraroma bunga melati dan buah beri ringan.'
+        },
+        {
+          id: 'espresso-tonic-yuzu', n: 4, name: 'Espresso Tonic Yuzu', category: 'Kopi & Espresso', type: 'drink',
+          price: 34000, stock: 14, badge: 'Baru', popular: 88, artBg: '#EEF1EA',
+          description: 'Air tonik dingin bersoda, irisan yuzu segar, dan lapisan espresso di atasnya.'
+        },
+        {
+          id: 'cold-brew-kayu-manis', n: 5, name: 'Cold Brew Kayu Manis', category: 'Kopi & Espresso', type: 'drink',
+          price: 30000, stock: 12, badge: null, popular: 81, artBg: '#EFEAE4',
+          description: 'Ekstraksi dingin 16 jam dengan es batu bulat besar dan aroma kayu manis.'
+        },
+
+        // Non-Kopi (4)
+        {
+          id: 'matcha-latte-uji', n: 6, name: 'Matcha Latte Uji', category: 'Non-Kopi', type: 'drink',
+          price: 36000, stock: 15, badge: 'Favorit', popular: 96, artBg: '#E9F0E6',
+          description: 'Matcha seremonial Uji Jepang yang dikocok halus di atas susu dingin creamy.'
+        },
+        {
+          id: 'hojicha-roasted-oat', n: 7, name: 'Hojicha Roasted Oat', category: 'Non-Kopi', type: 'drink',
+          price: 34000, stock: 5, badge: null, popular: 82, artBg: '#F1EBE3',
+          description: 'Teh hijau panggang khas Kyoto dengan rasa karamel earthy dan susu oat hangat.'
+        },
+        {
+          id: 'teh-tarik-pandan', n: 8, name: 'Teh Tarik Pandan', category: 'Non-Kopi', type: 'drink',
+          price: 24000, stock: 20, badge: 'Terlaris', popular: 92, artBg: '#E7EFE8',
+          description: 'Teh hitam tarik berbusa lembut dengan infus daun pandan asli yang harum.'
+        },
+        {
+          id: 'cokelat-rempah-dingin', n: 9, name: 'Cokelat Rempah Dingin', category: 'Non-Kopi', type: 'drink',
+          price: 32000, stock: 11, badge: null, popular: 79, artBg: '#ECE7E2',
+          description: 'Kakao Bali pekat disajikan dingin dengan krim kocok dan taburan bubuk cokelat.'
+        },
+
+        // Makanan Berat (4)
+        {
+          id: 'nasi-bakar-tuna-kemangi', n: 10, name: 'Nasi Bakar Tuna Kemangi', category: 'Makanan Berat', type: 'food',
+          price: 42000, stock: 3, badge: 'Terlaris', popular: 97, artBg: '#EBF0E9',
+          description: 'Nasi gurih suwir tuna pedas dan daun kemangi segar dibungkus daun pisang bakar.'
+        },
+        {
+          id: 'rice-bowl-ayam-sambal-matah', n: 11, name: 'Rice Bowl Ayam Sambal Matah', category: 'Makanan Berat', type: 'food',
+          price: 46000, stock: 10, badge: 'Favorit', popular: 95, artBg: '#F2EFE8',
+          description: 'Ayam krispi renyah di atas nasi pulen dengan sambal matah segar dan telur.'
+        },
+        {
+          id: 'pasta-aglio-olio-jamur', n: 12, name: 'Pasta Aglio Olio Jamur', category: 'Makanan Berat', type: 'food',
+          price: 48000, stock: 9, badge: null, popular: 85, artBg: '#F3EEE6',
+          description: 'Spaghetti al dente tumis bawang putih, jamur panggang, cabai kering, dan peterseli.'
+        },
+        {
+          id: 'toast-telur-orak-arik-truffle', n: 13, name: 'Toast Telur Orak-Arik Truffle', category: 'Makanan Berat', type: 'food',
+          price: 44000, stock: 8, badge: 'Baru', popular: 89, artBg: '#F4EFE6',
+          description: 'Roti sourdough tebal dengan telur orak-arik lembut, irisan jamur, dan minyak truffle.'
+        },
+
+        // Roti & Kue (3)
+        {
+          id: 'croissant-pistachio', n: 14, name: 'Croissant Pistachio', category: 'Roti & Kue', type: 'food',
+          price: 38000, stock: 0, badge: 'Favorit', popular: 91, artBg: '#ECEBE6',
+          description: 'Pastry renyah berlapis mentega dengan isian krim pistachio dan kacang sangrai.'
+        },
+        {
+          id: 'kouign-amann-gula-aren', n: 15, name: 'Kouign-Amann Gula Aren', category: 'Roti & Kue', type: 'food',
+          price: 30000, stock: 2, badge: null, popular: 84, artBg: '#F3ECE2',
+          description: 'Pastry lipat khas Prancis berlapis karamel keemasan dan glasir gula aren.'
+        },
+        {
+          id: 'basque-burnt-cheesecake', n: 16, name: 'Basque Burnt Cheesecake', category: 'Roti & Kue', type: 'food',
+          price: 42000, stock: 7, badge: 'Terlaris', popular: 98, artBg: '#F2EDE7',
+          description: 'Cheesecake panggang lumer dengan permukaan karamel gelap dan buah beri segar.'
+        }
+      ];
+
+      const DRINK_OPTIONS = {
+        temp: [{ id: 'Dingin', delta: 0 }, { id: 'Panas', delta: 0 }],
+        size: [{ id: 'Regular', delta: 0 }, { id: 'Large', delta: 6000 }],
+        sugar: [{ id: 'Normal', delta: 0 }, { id: 'Sedikit', delta: 0 }, { id: 'Tanpa', delta: 0 }],
+        addons: [
+          { id: 'Shot espresso ekstra', delta: 8000 },
+          { id: 'Susu oat', delta: 7000 },
+          { id: 'Sirup pandan', delta: 5000 }
+        ]
+      };
+
+      const FOOD_OPTIONS = {
+        spice: [{ id: 'Tidak pedas', delta: 0 }, { id: 'Sedang', delta: 0 }, { id: 'Pedas', delta: 0 }],
+        addons: [
+          { id: 'Telur setengah matang', delta: 6000 },
+          { id: 'Sambal ekstra', delta: 4000 },
+          { id: 'Keju parmesan', delta: 6000 }
+        ]
+      };
+
+      /* =====================================================================
+         2. 16 ILUSTRASI SVG STUDIO PROPORTIONAL (safe zone x:35..365, y:20..280)
+         ===================================================================== */
+      function getMenuSVG(item) {
+        const i = item.n;
+        const sh = `<radialGradient id="g-m${i}-sh" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#171D1A" stop-opacity="0.18"/><stop offset="100%" stop-color="#171D1A" stop-opacity="0"/></radialGradient>`;
+
+        const art = {
+          'es-kopi-sela': `
+            <defs>
+              ${sh}
+              <linearGradient id="g-m${i}-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#C47832"/><stop offset="100%" stop-color="#7F4614"/></linearGradient>
+              <linearGradient id="g-m${i}-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4B2C19"/><stop offset="100%" stop-color="#7A4929"/></linearGradient>
+            </defs>
+            <ellipse cx="200" cy="248" rx="82" ry="14" fill="url(#g-m${i}-sh)"/>
+            <rect x="218" y="38" width="9" height="162" rx="4.5" transform="rotate(10 218 38)" fill="#1B4D3E"/>
+            <path d="M138 78h124l-14 162a14 14 0 0 1-14 12h-68a14 14 0 0 1-14-12L138 78Z" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2.5"/>
+            <path d="M150 206h100l-3 30a10 10 0 0 1-10 9h-74a10 10 0 0 1-10-9l-3-30Z" fill="url(#g-m${i}-a)"/>
+            <path d="M145 142h110l-5 66c-22 9-36-8-52 3-16 10-28-6-48 2l-5-71Z" fill="#FAF5EC"/>
+            <path d="M144 102h112l-3 46c-18 10-32-6-48 5-16 10-32-6-58 2l-3-53Z" fill="url(#g-m${i}-b)"/>
+            <rect x="158" y="92" width="32" height="27" rx="6" transform="rotate(-10 158 92)" fill="#FFFFFF" opacity="0.6"/>
+            <rect x="206" y="98" width="34" height="29" rx="6" transform="rotate(9 206 98)" fill="#FFFFFF" opacity="0.54"/>
+            <ellipse cx="114" cy="242" rx="13" ry="8.5" transform="rotate(-22 114 242)" fill="#4B2C19"/>`,
+
+          'flat-white-single-origin': `
+            <defs>
+              ${sh}
+              <radialGradient id="g-m${i}-c" cx="50%" cy="45%" r="55%"><stop offset="0%" stop-color="#9A6234"/><stop offset="100%" stop-color="#6B3D1C"/></radialGradient>
+            </defs>
+            <ellipse cx="200" cy="236" rx="108" ry="20" fill="url(#g-m${i}-sh)"/>
+            <ellipse cx="200" cy="222" rx="102" ry="24" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2.5"/>
+            <ellipse cx="200" cy="218" rx="58" ry="12" fill="#ECECE6"/>
+            <path d="M266 130h22a24 24 0 0 1 0 48h-24" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round"/>
+            <path d="M266 130h22a24 24 0 0 1 0 48h-24" fill="none" stroke="#CFD2CB" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M126 106h148v46c0 40-30 68-74 68s-74-28-74-68v-46Z" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2.5"/>
+            <ellipse cx="200" cy="106" rx="74" ry="20" fill="url(#g-m${i}-c)"/>
+            <path d="M200 116c-14-6-26-14-18-22 6-6 14-1 18 6 4-7 12-12 18-6 8 8-4 16-18 22Z" fill="#FAF6EF"/>
+            <path d="M178 72c-6-10 6-18 0-28M212 68c-6-10 6-18 0-28" stroke="#9AA39E" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.5"/>`,
+
+          'v60-floral-gayo': `
+            <defs>
+              ${sh}
+              <linearGradient id="g-m${i}-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#A8422C"/><stop offset="100%" stop-color="#6A2212"/></linearGradient>
+            </defs>
+            <ellipse cx="180" cy="244" rx="90" ry="15" fill="url(#g-m${i}-sh)"/>
+            <path d="M118 118h104l20 112a16 16 0 0 1-16 18H114a16 16 0 0 1-16-18l20-112Z" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2.5"/>
+            <path d="M104 188h132l6 40a14 14 0 0 1-14 16H112a14 14 0 0 1-14-16l6-40Z" fill="url(#g-m${i}-a)"/>
+            <path d="M226 130h18a20 20 0 0 1 0 40h-10" fill="none" stroke="#CFD2CB" stroke-width="6" stroke-linecap="round"/>
+            <path d="M106 54h128l-28 64h-72L106 54Z" fill="#FAF9F6" stroke="#CFD2CB" stroke-width="2.5"/>
+            <ellipse cx="170" cy="54" rx="64" ry="10" fill="#ECECE6" stroke="#CFD2CB" stroke-width="2"/>
+            <path d="M276 178h56l-8 56a10 10 0 0 1-10 8h-20a10 10 0 0 1-10-8l-8-56Z" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2"/>
+            <path d="M280 202h48l-4 30a8 8 0 0 1-8 7h-24a8 8 0 0 1-8-7l-4-30Z" fill="url(#g-m${i}-a)"/>`,
+
+          'espresso-tonic-yuzu': `
+            <defs>
+              ${sh}
+              <linearGradient id="g-m${i}-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FAF6E8"/><stop offset="100%" stop-color="#E7DCA8"/></linearGradient>
+            </defs>
+            <ellipse cx="200" cy="248" rx="82" ry="14" fill="url(#g-m${i}-sh)"/>
+            <rect x="218" y="38" width="9" height="162" rx="4.5" transform="rotate(10 218 38)" fill="#1B4D3E"/>
+            <path d="M138 78h124l-14 162a14 14 0 0 1-14 12h-68a14 14 0 0 1-14-12L138 78Z" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2.5"/>
+            <path d="M148 134h104l-10 104a10 10 0 0 1-10 8h-64a10 10 0 0 1-10-8l-10-104Z" fill="url(#g-m${i}-t)"/>
+            <path d="M144 98h112l-4 40c-20 8-32-6-52 4-20 10-32-6-52 2l-4-46Z" fill="#3D2212"/>
+            <circle cx="200" cy="176" r="24" fill="#F2BE38"/>
+            <circle cx="200" cy="176" r="18" fill="#FCE588"/>
+            <circle cx="172" cy="214" r="3" fill="#FFFFFF"/>
+            <circle cx="220" cy="204" r="2.5" fill="#FFFFFF"/>`,
+
+          'cold-brew-kayu-manis': `
+            <defs>
+              ${sh}
+              <linearGradient id="g-m${i}-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#512A15"/><stop offset="100%" stop-color="#221007"/></linearGradient>
+            </defs>
+            <ellipse cx="200" cy="244" rx="92" ry="15" fill="url(#g-m${i}-sh)"/>
+            <rect x="224" y="48" width="12" height="156" rx="6" transform="rotate(14 224 48)" fill="#8B4C23"/>
+            <path d="M126 112h148l-12 118a16 16 0 0 1-16 14h-92a16 16 0 0 1-16-14l-12-118Z" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2.5"/>
+            <path d="M134 134h132l-10 92a12 12 0 0 1-12 10h-88a12 12 0 0 1-12-10l-10-92Z" fill="url(#g-m${i}-a)"/>
+            <circle cx="192" cy="166" r="34" fill="#FFFFFF" opacity="0.32"/>
+            <circle cx="182" cy="154" r="10" fill="#FFFFFF" opacity="0.45"/>`,
+
+          'matcha-latte-uji': `
+            <defs>
+              ${sh}
+              <linearGradient id="g-m${i}-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6EA052"/><stop offset="100%" stop-color="#4A7A35"/></linearGradient>
+            </defs>
+            <ellipse cx="200" cy="248" rx="82" ry="14" fill="url(#g-m${i}-sh)"/>
+            <rect x="218" y="38" width="9" height="162" rx="4.5" transform="rotate(10 218 38)" fill="#1B4D3E"/>
+            <path d="M138 78h124l-14 162a14 14 0 0 1-14 12h-68a14 14 0 0 1-14-12L138 78Z" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2.5"/>
+            <path d="M148 164h104l-4 72a10 10 0 0 1-10 9h-76a10 10 0 0 1-10-9l-4-72Z" fill="#F4F1E8"/>
+            <path d="M144 102h112l-4 68c-22 10-34-8-52 3-18 11-30-6-52 2l-4-73Z" fill="url(#g-m${i}-a)"/>
+            <rect x="160" y="92" width="28" height="24" rx="5" transform="rotate(-10 160 92)" fill="#FFFFFF" opacity="0.54"/>
+            <rect x="204" y="96" width="32" height="26" rx="6" transform="rotate(10 204 96)" fill="#FFFFFF" opacity="0.48"/>`,
+
+          'hojicha-roasted-oat': `
+            <defs>
+              ${sh}
+              <linearGradient id="g-m${i}-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9A7049"/><stop offset="100%" stop-color="#6E492A"/></linearGradient>
+            </defs>
+            <ellipse cx="200" cy="240" rx="92" ry="16" fill="url(#g-m${i}-sh)"/>
+            <path d="M256 122h20a24 24 0 0 1 0 48h-22" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round"/>
+            <path d="M256 122h20a24 24 0 0 1 0 48h-22" fill="none" stroke="#CFD2CB" stroke-width="2.5" stroke-linecap="round"/>
+            <rect x="134" y="92" width="128" height="142" rx="22" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2.5"/>
+            <ellipse cx="198" cy="106" rx="56" ry="16" fill="url(#g-m${i}-a)"/>
+            <rect x="220" y="42" width="7" height="72" rx="3.5" transform="rotate(18 220 42)" fill="#C5A370"/>`,
+
+          'teh-tarik-pandan': `
+            <defs>
+              ${sh}
+              <linearGradient id="g-m${i}-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#87B882"/><stop offset="100%" stop-color="#4A8048"/></linearGradient>
+            </defs>
+            <ellipse cx="200" cy="248" rx="80" ry="14" fill="url(#g-m${i}-sh)"/>
+            <path d="M252 118h18a20 20 0 0 1 0 40h-20" fill="none" stroke="#CFD2CB" stroke-width="8" stroke-linecap="round"/>
+            <path d="M138 78h118l-10 158a14 14 0 0 1-14 12h-70a14 14 0 0 1-14-12L138 78Z" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2.5"/>
+            <path d="M144 108h106l-8 126a10 10 0 0 1-10 8h-70a10 10 0 0 1-10-8l-8-126Z" fill="url(#g-m${i}-a)"/>
+            <ellipse cx="197" cy="104" rx="54" ry="16" fill="#F2F7F0" stroke="#D7E5D4" stroke-width="1.5"/>
+            <path d="M238 238c26-34 46-54 72-64-14 34-34 56-72 64Z" fill="#1B4D3E"/>`,
+
+          'cokelat-rempah-dingin': `
+            <defs>
+              ${sh}
+              <linearGradient id="g-m${i}-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6B3D26"/><stop offset="100%" stop-color="#3B1E10"/></linearGradient>
+            </defs>
+            <ellipse cx="200" cy="248" rx="82" ry="14" fill="url(#g-m${i}-sh)"/>
+            <path d="M138 78h124l-14 162a14 14 0 0 1-14 12h-68a14 14 0 0 1-14-12L138 78Z" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2.5"/>
+            <path d="M144 104h112l-10 132a10 10 0 0 1-10 9h-72a10 10 0 0 1-10-9l-10-132Z" fill="url(#g-m${i}-a)"/>
+            <path d="M144 104c0-18 16-28 30-24 10-14 42-14 52 0 14-4 30 6 30 24H144Z" fill="#FAF6EE"/>
+            <circle cx="188" cy="84" r="2.2" fill="#5E3520"/>
+            <circle cx="206" cy="78" r="2.2" fill="#5E3520"/>
+            <circle cx="218" cy="88" r="2" fill="#5E3520"/>`,
+
+          'nasi-bakar-tuna-kemangi': `
+            <defs>${sh}</defs>
+            <ellipse cx="200" cy="236" rx="134" ry="20" fill="url(#g-m${i}-sh)"/>
+            <ellipse cx="200" cy="198" rx="132" ry="40" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2.5"/>
+            <path d="M88 188c24-44 198-44 224 0-18 32-206 32-224 0Z" fill="#3B6E43" stroke="#254C2B" stroke-width="2.5"/>
+            <path d="M122 178c20-34 136-34 156 0-16 20-140 20-156 0Z" fill="#FAF8F0"/>
+            <ellipse cx="196" cy="166" rx="34" ry="14" fill="#C97442"/>
+            <circle cx="164" cy="164" r="7" fill="#4E8C46"/>
+            <circle cx="228" cy="162" r="7" fill="#4E8C46"/>
+            <circle cx="204" cy="156" r="5" fill="#D44A3A"/>`,
+
+          'rice-bowl-ayam-sambal-matah': `
+            <defs>${sh}</defs>
+            <ellipse cx="200" cy="240" rx="126" ry="20" fill="url(#g-m${i}-sh)"/>
+            <path d="M98 140h204c-4 64-44 102-102 102s-98-38-102-102Z" fill="#1B4D3E"/>
+            <ellipse cx="200" cy="140" rx="102" ry="34" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2.5"/>
+            <path d="M122 146c10-42 40-54 78-54s68 12 78 54c-32 18-124 18-156 0Z" fill="#FAFBF8"/>
+            <rect x="134" y="114" width="66" height="24" rx="11" transform="rotate(-12 134 114)" fill="#A36435"/>
+            <rect x="164" y="106" width="68" height="24" rx="11" transform="rotate(6 164 106)" fill="#8B5329"/>
+            <ellipse cx="232" cy="138" rx="22" ry="16" fill="#FFFFFF" stroke="#EBE6DC" stroke-width="1.5"/>
+            <circle cx="232" cy="138" r="9" fill="#E89D24"/>
+            <circle cx="192" cy="134" r="6" fill="#D44A3A"/>
+            <circle cx="206" cy="128" r="5" fill="#B56D8F"/>`,
+
+          'pasta-aglio-olio-jamur': `
+            <defs>${sh}</defs>
+            <ellipse cx="200" cy="238" rx="134" ry="20" fill="url(#g-m${i}-sh)"/>
+            <ellipse cx="200" cy="196" rx="132" ry="44" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2.5"/>
+            <ellipse cx="200" cy="192" rx="96" ry="30" fill="#F4EFE2"/>
+            <path d="M126 178c20-34 128-34 148 0-16 26-132 26-148 0Z" fill="#E8CA7E" stroke="#C9A24E" stroke-width="2"/>
+            <path d="M138 168c24-22 100-22 124 0" fill="none" stroke="#F6E2A8" stroke-width="7" stroke-linecap="round"/>
+            <path d="M160 150c0-18 28-18 28 0h-28Z" fill="#8C6D52"/>
+            <path d="M214 146c0-16 26-16 26 0h-26Z" fill="#73573F"/>
+            <circle cx="196" cy="164" r="3" fill="#B91C1C"/>
+            <circle cx="182" cy="172" r="3.2" fill="#3B7A44"/>`,
+
+          'toast-telur-orak-arik-truffle': `
+            <defs>${sh}</defs>
+            <ellipse cx="200" cy="238" rx="126" ry="20" fill="url(#g-m${i}-sh)"/>
+            <ellipse cx="200" cy="206" rx="126" ry="36" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2.5"/>
+            <rect x="114" y="132" width="172" height="72" rx="22" fill="#B87E39" stroke="#8F5E24" stroke-width="2.5"/>
+            <rect x="128" y="142" width="144" height="52" rx="14" fill="#E8CF96"/>
+            <path d="M134 152c18-36 112-36 132 0-18 20-114 20-132 0Z" fill="#F2C84B" stroke="#D1A124" stroke-width="2"/>
+            <circle cx="186" cy="144" r="4" fill="#2E6B47"/>
+            <circle cx="212" cy="138" r="3.5" fill="#2E6B47"/>`,
+
+          'croissant-pistachio': `
+            <defs>
+              ${sh}
+              <linearGradient id="g-m${i}-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#DEB068"/><stop offset="100%" stop-color="#A87432"/></linearGradient>
+            </defs>
+            <ellipse cx="200" cy="236" rx="134" ry="20" fill="url(#g-m${i}-sh)"/>
+            <ellipse cx="200" cy="206" rx="130" ry="38" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2.5"/>
+            <path d="M88 188c18-56 62-90 112-90s94 34 112 90c-22 18-62 20-112 20s-90-2-112-20Z" fill="url(#g-m${i}-a)" stroke="#8A5B22" stroke-width="2.5"/>
+            <path d="M138 140c22-24 44 12 66-12 22-24 42 14 58-4" stroke="#7A9E62" stroke-width="14" stroke-linecap="round" fill="none"/>
+            <ellipse cx="164" cy="136" rx="6" ry="3.5" fill="#4B6E36"/>
+            <ellipse cx="200" cy="128" rx="6" ry="3.5" fill="#4B6E36"/>`,
+
+          'kouign-amann-gula-aren': `
+            <defs>${sh}</defs>
+            <ellipse cx="200" cy="238" rx="126" ry="20" fill="url(#g-m${i}-sh)"/>
+            <ellipse cx="200" cy="208" rx="124" ry="34" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2.5"/>
+            <path d="M116 178c0-48 168-48 168 0v18c0 22-168 22-168 0v-18Z" fill="#C47E2E" stroke="#854E14" stroke-width="2.5"/>
+            <ellipse cx="200" cy="164" rx="76" ry="28" fill="#E39E46" stroke="#854E14" stroke-width="2"/>
+            <path d="M158 158c24-12 60 12 84-4" stroke="#753E14" stroke-width="6" stroke-linecap="round" fill="none"/>`,
+
+          'basque-burnt-cheesecake': `
+            <defs>${sh}</defs>
+            <ellipse cx="200" cy="238" rx="126" ry="20" fill="url(#g-m${i}-sh)"/>
+            <ellipse cx="200" cy="208" rx="124" ry="34" fill="#FFFFFF" stroke="#CFD2CB" stroke-width="2.5"/>
+            <path d="M116 146l126-34 42 52-168 32v-50Z" fill="#F2E2BA" stroke="#D1BC8A" stroke-width="2"/>
+            <path d="M116 146l126-34 42 20-128 38-40-24Z" fill="#6E3B18"/>
+            <circle cx="242" cy="192" r="10" fill="#B91C1C"/>
+            <circle cx="258" cy="196" r="8" fill="#FFFFFF" stroke="#E2E2DA" stroke-width="1.5"/>`
+        };
+
+        return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet" class="w-full h-full block" aria-hidden="true">${art[item.id] || ''}</svg>`;
+      }
+
+      /* =====================================================================
+         3. STATE & LOCALSTORAGE
+         ===================================================================== */
+      const defaults = {
+        category: 'Semua',
+        search: '',
+        sortBy: 'popular',
+        serviceMode: 'dine-in',
+        tableNumber: '04',
+        customerName: '',
+        paymentMethod: 'QRIS',
+        promoCode: null,
+        cart: [], // [{ key, itemId, qty, optionsLabel, unitPrice, note }]
+        lastOrder: null
+      };
+
+      let state = loadState();
+      let promoMsg = { type: null, text: '' };
+      let undoSlot = null;
+      let searchTimer = null;
+      let gridTimer = null;
+      let lastTriggerEl = null;
+      let orderStep = 0;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { ...defaults };
+          const p = JSON.parse(raw);
+          return {
+            ...defaults,
+            serviceMode: p.serviceMode === 'takeaway' ? 'takeaway' : 'dine-in',
+            tableNumber: p.tableNumber || '04',
+            customerName: p.customerName || '',
+            paymentMethod: p.paymentMethod || 'QRIS',
+            promoCode: p.promoCode && PROMOS[p.promoCode] ? p.promoCode : null,
+            cart: Array.isArray(p.cart) ? p.cart : [],
+            lastOrder: p.lastOrder || null
+          };
+        } catch (e) {
+          return { ...defaults };
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            serviceMode: state.serviceMode,
+            tableNumber: state.tableNumber,
+            customerName: state.customerName,
+            paymentMethod: state.paymentMethod,
+            promoCode: state.promoCode,
+            cart: state.cart,
+            lastOrder: state.lastOrder
+          }));
+        } catch (e) { /* abaikan */ }
+      }
+
+      /* =====================================================================
+         4. UTILITAS
+         ===================================================================== */
+      const formatRupiah = (n) => 'Rp ' + Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+      function getTotals() {
+        const totalQty = state.cart.reduce((s, r) => s + r.qty, 0);
+        const subtotal = state.cart.reduce((s, r) => s + r.unitPrice * r.qty, 0);
+        let discount = 0;
+        if (state.promoCode && PROMOS[state.promoCode]) {
+          const p = PROMOS[state.promoCode];
+          if (subtotal >= p.minSubtotal) {
+            discount = p.type === 'fixed'
+              ? Math.min(subtotal, p.value)
+              : Math.min(p.maxDiscount || Infinity, Math.round((subtotal * p.value) / 100));
+          }
+        }
+        const net = Math.max(0, subtotal - discount);
+        const tax = Math.round(net * 0.1);
+        return { totalQty, subtotal, discount, tax, total: net + tax };
+      }
+
+      const getItemQty = (itemId) => state.cart.filter((r) => r.itemId === itemId).reduce((s, r) => s + r.qty, 0);
+
+      /* =====================================================================
+         5. TOAST NOTIFICATION (SLIDE UP GPU)
+         ===================================================================== */
+      function showToast(msg, opts = {}) {
+        const c = document.getElementById('toast-container');
+        if (!c) return;
+        const el = document.createElement('div');
+        el.className = 'toast-enter pointer-events-auto bg-ink text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2.5 max-w-sm';
+        el.innerHTML = `
+          <span class="w-4 h-4 rounded-full bg-pine text-white flex items-center justify-center shrink-0">
+            <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span>${escapeHtml(msg)}</span>
+          ${opts.undoLabel ? `<button type="button" class="ml-1 text-[#A7E0C3] font-bold underline underline-offset-2 focus-ring rounded px-1">${escapeHtml(opts.undoLabel)}</button>` : ''}
+        `;
+        if (opts.onUndo) {
+          el.querySelector('button')?.addEventListener('click', () => {
+            opts.onUndo();
+            el.remove();
+          });
+        }
+        c.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translate3d(0, -6px, 0)';
+          el.style.transition = 'opacity 180ms ease, transform 180ms ease';
+          setTimeout(() => el.remove(), 200);
+        }, opts.duration || 2600);
+      }
+
+      /* =====================================================================
+         6. SYNCED SEGMENTED CONTROL (Makan di tempat / Bawa pulang)
+         ===================================================================== */
+      function renderServiceModeUI() {
+        const heroSwitch = document.getElementById('hero-mode-switch');
+        const heroMeta = document.getElementById('hero-mode-meta');
+        if (heroSwitch) {
+          heroSwitch.dataset.mode = state.serviceMode;
+          heroSwitch.querySelectorAll('[data-mode-btn]').forEach((b) => {
+            const active = b.dataset.modeBtn === state.serviceMode;
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            b.classList.toggle('text-ink', active);
+            b.classList.toggle('text-muted', !active);
+          });
+        }
+
+        if (heroMeta) {
+          if (state.serviceMode === 'dine-in') {
+            heroMeta.innerHTML = `
+              <label for="hero-table-select" class="text-xs font-medium text-muted">No. Meja</label>
+              <select id="hero-table-select" class="bg-surface border border-hairline rounded-full px-3 py-1.5 text-xs font-bold text-ink tabular-nums focus-ring cursor-pointer">
+                ${Array.from({ length: 18 }, (_, i) => String(i + 1).padStart(2, '0'))
+                  .map((num) => `<option value="${num}" ${state.tableNumber === num ? 'selected' : ''}>Meja ${num}</option>`).join('')}
+              </select>
+            `;
+            heroMeta.querySelector('#hero-table-select')?.addEventListener('change', (e) => {
+              state.tableNumber = e.target.value;
+              saveState();
+              if (!document.getElementById('order-drawer')?.classList.contains('hidden')) renderDrawer();
+            });
+          } else {
+            heroMeta.innerHTML = `
+              <span class="inline-flex items-center gap-1.5 bg-pine-soft text-pine px-3 py-1.5 rounded-full text-xs font-semibold">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>
+                Estimasi 10–15 menit
+              </span>
+            `;
+          }
+        }
+
+        // Sync switcher di dalam Drawer bila sedang terbuka
+        const dSwitch = document.getElementById('drawer-mode-switch');
+        if (dSwitch) {
+          dSwitch.dataset.mode = state.serviceMode;
+          dSwitch.querySelectorAll('[data-mode-btn]').forEach((b) => {
+            const active = b.dataset.modeBtn === state.serviceMode;
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            b.classList.toggle('text-ink', active);
+            b.classList.toggle('text-muted', !active);
+          });
+        }
+      }
+
+      function setServiceMode(mode) {
+        if (state.serviceMode === mode) return;
+        state.serviceMode = mode;
+        saveState();
+        renderServiceModeUI();
+        if (!document.getElementById('order-drawer')?.classList.contains('hidden')) {
+          renderDrawer();
+        }
+      }
+
+      /* =====================================================================
+         7. 3-PART PURE-GPU SLIDING PILL INDICATOR (CATEGORY TABS)
+         ===================================================================== */
+      function renderCategoryTabs() {
+        const list = document.getElementById('category-tablist');
+        if (!list) return;
+        list.querySelectorAll('.cat-tab').forEach((el) => el.remove());
+
+        CATEGORIES.forEach((cat, idx) => {
+          const active = state.category === cat;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.role = 'tab';
+          btn.className = 'cat-tab focus-ring';
+          btn.dataset.category = cat;
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          btn.tabIndex = active ? 0 : -1;
+          btn.textContent = cat;
+
+          btn.addEventListener('click', () => selectCategory(cat, btn));
+          btn.addEventListener('keydown', (e) => {
+            const tabs = Array.from(list.querySelectorAll('.cat-tab'));
+            let target = -1;
+            if (e.key === 'ArrowRight') target = (idx + 1) % tabs.length;
+            if (e.key === 'ArrowLeft') target = (idx - 1 + tabs.length) % tabs.length;
+            if (e.key === 'Home') target = 0;
+            if (e.key === 'End') target = tabs.length - 1;
+            if (target >= 0) {
+              e.preventDefault();
+              tabs[target].focus();
+              selectCategory(tabs[target].dataset.category, tabs[target]);
+            }
+          });
+          list.appendChild(btn);
+        });
+
+        requestAnimationFrame(updateCategoryPill);
+      }
+
+      function updateCategoryPill() {
+        const list = document.getElementById('category-tablist');
+        const capL = document.getElementById('cat-pill-cap-l');
+        const mid = document.getElementById('cat-pill-mid');
+        const capR = document.getElementById('cat-pill-cap-r');
+        if (!list || !capL || !mid || !capR) return;
+
+        const activeBtn = list.querySelector('[aria-selected="true"]');
+        if (!activeBtn) return;
+
+        const x = activeBtn.offsetLeft;
+        const y = activeBtn.offsetTop;
+        const w = activeBtn.offsetWidth;
+        const midScale = Math.max(0, w - 38);
+
+        capL.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        mid.style.transform = `translate3d(${x + 19}px, ${y}px, 0) scaleX(${midScale})`;
+        capR.style.transform = `translate3d(${x + w - 20}px, ${y}px, 0)`;
+
+        capL.style.opacity = '1';
+        mid.style.opacity = '1';
+        capR.style.opacity = '1';
+      }
+
+      function selectCategory(cat, btnEl) {
+        if (state.category === cat) return;
+        state.category = cat;
+        document.querySelectorAll('#category-tablist .cat-tab').forEach((t) => {
+          const active = t.dataset.category === cat;
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
+          t.tabIndex = active ? 0 : -1;
+        });
+        updateCategoryPill();
+        btnEl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        renderMenuWithTransition();
+      }
+
+      /* =====================================================================
+         8. RENDER MENU GRID & STAGGERED FADE-UP
+         ===================================================================== */
+      function getFilteredItems() {
+        const q = state.search.trim().toLowerCase();
+        let list = MENU_ITEMS.filter((item) => {
+          if (state.category !== 'Semua' && item.category !== state.category) return false;
+          if (!q) return true;
+          return (
+            item.name.toLowerCase().includes(q) ||
+            item.description.toLowerCase().includes(q) ||
+            item.category.toLowerCase().includes(q)
+          );
+        });
+        if (state.sortBy === 'popular') list = [...list].sort((a, b) => b.popular - a.popular);
+        if (state.sortBy === 'price-asc') list = [...list].sort((a, b) => a.price - b.price);
+        if (state.sortBy === 'price-desc') list = [...list].sort((a, b) => b.price - a.price);
+        if (state.sortBy === 'name-asc') list = [...list].sort((a, b) => a.name.localeCompare(b.name, 'id'));
+        return list;
+      }
+
+      function renderStatusBadge(badge) {
+        if (!badge) return '';
+        if (badge === 'Favorit') {
+          return `<span class="inline-flex items-center gap-1 bg-amber-soft text-amber px-2 py-0.5 rounded text-[11px] font-semibold">Favorit</span>`;
+        }
+        if (badge === 'Terlaris') {
+          return `<span class="inline-flex items-center gap-1 bg-pine text-white px-2 py-0.5 rounded text-[11px] font-semibold">Terlaris</span>`;
+        }
+        return `<span class="inline-flex items-center gap-1 bg-surface text-pine border border-pine/20 px-2 py-0.5 rounded text-[11px] font-semibold">Baru</span>`;
+      }
+
+      function renderStockBadge(stock) {
+        if (stock === 0) {
+          return `<span class="inline-flex items-center gap-1 bg-danger-soft text-danger px-2 py-0.5 rounded text-[11px] font-semibold">Stok habis</span>`;
+        }
+        if (stock <= 5) {
+          return `<span class="inline-flex items-center gap-1 bg-amber-soft text-amber px-2 py-0.5 rounded text-[11px] font-semibold">Tersisa ${stock}</span>`;
+        }
+        return `<span class="inline-flex items-center gap-1 bg-pine-soft text-pine px-2 py-0.5 rounded text-[11px] font-semibold">Tersedia</span>`;
+      }
+
+      function renderMenuNow() {
+        const grid = document.getElementById('menu-grid');
+        const empty = document.getElementById('empty-state');
+        const countEl = document.getElementById('results-count');
+        if (!grid || !empty || !countEl) return;
+
+        const list = getFilteredItems();
+        countEl.textContent = `${list.length} menu`;
+        countEl.classList.remove('count-pop');
+        void countEl.offsetWidth;
+        countEl.classList.add('count-pop');
+
+        if (list.length === 0) {
+          grid.innerHTML = '';
+          grid.classList.remove('grid-exit');
+          empty.classList.remove('hidden');
+          return;
+        }
+
+        empty.classList.add('hidden');
+        grid.innerHTML = list.map((item, idx) => {
+          const soldOut = item.stock === 0;
+          const qty = getItemQty(item.id);
+          return `
+            <article
+              class="menu-card card-fade-up bg-surface border border-hairline p-3 flex flex-col h-full ${soldOut ? 'is-soldout opacity-85' : 'cursor-pointer'}"
+              style="--i: ${idx}"
+              ${soldOut ? '' : `data-open-item="${item.id}" tabindex="0" aria-label="${escapeHtml(item.name)}, ${formatRupiah(item.price)}"`}
+            >
+              <!-- Media 4:3 -->
+              <div class="relative aspect-[4/3] w-full overflow-hidden rounded-lg p-2 flex items-center justify-center" style="background-color: ${item.artBg}">
+                <div class="card-media-inner w-full h-full flex items-center justify-center ${soldOut ? 'grayscale opacity-65' : ''}">
+                  ${getMenuSVG(item)}
+                </div>
+                ${item.badge ? `<div class="absolute top-2 left-2 pointer-events-none">${renderStatusBadge(item.badge)}</div>` : ''}
+                <div class="absolute bottom-2 left-2 pointer-events-none">${renderStockBadge(item.stock)}</div>
+              </div>
+
+              <!-- Info -->
+              <div class="pt-3 flex-1 flex flex-col">
+                <div class="flex items-center justify-between gap-2 text-[11px] text-muted mb-1">
+                  <span class="font-medium truncate">${escapeHtml(item.category)}</span>
+                  ${qty > 0 ? `<span data-card-qty="${item.id}" class="bg-pine-soft text-pine font-bold px-2 py-0.5 rounded-full tabular-nums">${qty}×</span>` : ''}
+                </div>
+                <h2 class="font-display font-bold text-[15px] leading-snug text-ink">${escapeHtml(item.name)}</h2>
+                <p class="text-xs text-muted mt-1 line-clamp-2 min-h-[2rem] leading-relaxed">${escapeHtml(item.description)}</p>
+
+                <div class="mt-auto pt-3 mt-3 border-t border-subtle flex items-center justify-between gap-2">
+                  <span class="font-display font-bold text-[15px] text-ink tabular-nums">${formatRupiah(item.price)}</span>
+                  ${soldOut ? `
+                    <button type="button" disabled class="min-h-[38px] px-3.5 rounded-full text-xs font-semibold bg-subtle text-muted cursor-not-allowed">
+                      Stok habis
+                    </button>
+                  ` : `
+                    <button
+                      type="button"
+                      data-add-btn="${item.id}"
+                      class="btn-add-menu min-h-[38px] px-3.5 rounded-full bg-pine hover:bg-pine-hover text-white text-xs font-semibold focus-ring"
+                      aria-label="Tambah ${escapeHtml(item.name)} ke pesanan"
+                    >
+                      <span class="btn-add-label">+ Tambah</span>
+                      <span class="btn-add-label-done">✓ Ditambah</span>
+                    </button>
+                  `}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        grid.classList.remove('grid-exit');
+
+        // Bind card click & + Tambah
+        grid.querySelectorAll('[data-open-item]').forEach((card) => {
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('[data-add-btn]')) return;
+            openItemModal(card.dataset.openItem, card);
+          });
+          card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openItemModal(card.dataset.openItem, card);
+            }
+          });
+        });
+
+        grid.querySelectorAll('[data-add-btn]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            handleQuickAdd(btn.dataset.addBtn, btn, e);
+          });
+        });
+      }
+
+      function renderMenuWithTransition() {
+        const grid = document.getElementById('menu-grid');
+        if (!grid || prefersReduced.matches) {
+          renderMenuNow();
+          return;
+        }
+        if (gridTimer) clearTimeout(gridTimer);
+        grid.classList.add('grid-exit');
+        gridTimer = setTimeout(renderMenuNow, 130);
+      }
+
+      /* =====================================================================
+         9. FLYING +1 ORB (WAAPI) + CART ICON SPRING BOUNCE + HALO
+         ===================================================================== */
+      function getCartTarget() {
+        if (window.innerWidth >= 1024) {
+          return {
+            btn: document.getElementById('header-cart-btn'),
+            icon: document.getElementById('header-cart-icon'),
+            badge: document.getElementById('header-cart-badge')
+          };
+        }
+        return {
+          btn: document.getElementById('floating-cart-btn'),
+          icon: document.getElementById('floating-cart-icon'),
+          badge: document.getElementById('floating-cart-badge')
+        };
+      }
+
+      function triggerCartSpring() {
+        const t = getCartTarget();
+        if (t.icon) {
+          t.icon.classList.remove('cart-spring');
+          void t.icon.offsetWidth;
+          t.icon.classList.add('cart-spring');
+        }
+        if (t.badge) {
+          t.badge.classList.remove('badge-pop');
+          void t.badge.offsetWidth;
+          t.badge.classList.add('badge-pop');
+        }
+        if (t.btn) {
+          t.btn.classList.remove('is-haloing');
+          void t.btn.offsetWidth;
+          t.btn.classList.add('is-haloing');
+        }
+      }
+
+      function launchOrbArc(sourceBtn, onArrive) {
+        const target = getCartTarget();
+        if (prefersReduced.matches || !sourceBtn || !target.btn || !Element.prototype.animate) {
+          onArrive();
+          return;
+        }
+        const s = sourceBtn.getBoundingClientRect();
+        const e = target.btn.getBoundingClientRect();
+        const sx = s.left + s.width / 2;
+        const sy = s.top + s.height / 2;
+        const ex = e.left + Math.min(36, e.width / 2);
+        const ey = e.top + e.height / 2;
+        const cx = (sx + ex) / 2;
+        const cy = Math.min(sy, ey) - 100;
+
+        const orb = document.createElement('div');
+        orb.textContent = '+1';
+        orb.setAttribute('aria-hidden', 'true');
+        orb.style.cssText = `
+          position: fixed; left: 0; top: 0; z-index: 95; pointer-events: none;
+          width: 26px; height: 26px; border-radius: 9999px;
+          background: #1B4D3E; color: #fff; font-size: 11px; font-weight: 700;
+          display: flex; align-items: center; justify-content: center;
+        `;
+        document.body.appendChild(orb);
+
+        const frames = [];
+        for (let i = 0; i <= 10; i++) {
+          const t = i / 10;
+          const x = Math.pow(1 - t, 2) * sx + 2 * (1 - t) * t * cx + Math.pow(t, 2) * ex;
+          const y = Math.pow(1 - t, 2) * sy + 2 * (1 - t) * t * cy + Math.pow(t, 2) * ey;
+          const sc = 1 - 0.35 * t;
+          frames.push({ transform: `translate3d(${x - 13}px, ${y - 13}px, 0) scale(${sc})`, opacity: i === 10 ? 0.2 : 1 });
+        }
+
+        const anim = orb.animate(frames, { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+        anim.onfinish = () => {
+          orb.remove();
+          onArrive();
+        };
+      }
+
+      function handleQuickAdd(itemId, btn, event) {
+        const item = MENU_ITEMS.find((m) => m.id === itemId);
+        if (!item || item.stock === 0) return;
+
+        if (getItemQty(item.id) >= item.stock) {
+          showToast(`Stok tersisa ${item.stock} untuk ${item.name}`);
+          return;
+        }
+
+        // Expanding GPU ripple
+        if (!prefersReduced.matches) {
+          const r = btn.getBoundingClientRect();
+          const dot = document.createElement('span');
+          dot.className = 'ripple-dot';
+          dot.style.left = `${(event?.clientX ?? r.left + r.width / 2) - r.left}px`;
+          dot.style.top = `${(event?.clientY ?? r.top + r.height / 2) - r.top}px`;
+          btn.appendChild(dot);
+          setTimeout(() => dot.remove(), 460);
+        }
+
+        // Morph label stabil tanpa geser layout
+        btn.classList.add('is-added');
+        btn.querySelector('.btn-add-label')?.classList.add('is-hidden');
+        setTimeout(() => {
+          btn.classList.remove('is-added');
+          btn.querySelector('.btn-add-label')?.classList.remove('is-hidden');
+        }, 850);
+
+        const key = `${item.id}__std`;
+        const row = state.cart.find((c) => c.key === key);
+        if (row) row.qty += 1;
+        else {
+          state.cart.push({
+            key,
+            itemId: item.id,
+            qty: 1,
+            optionsLabel: item.type === 'drink' ? 'Dingin · Regular · Normal' : 'Standar',
+            unitPrice: item.price,
+            note: ''
+          });
+        }
+        saveState();
+        updateCardBadges();
+
+        launchOrbArc(btn, () => {
+          renderCartUI();
+          triggerCartSpring();
+        });
+
+        showToast(`1× ${item.name} ditambahkan`);
+      }
+
+      function updateCardBadges() {
+        document.querySelectorAll('[data-open-item]').forEach((card) => {
+          const id = card.dataset.openItem;
+          const qty = getItemQty(id);
+          const meta = card.querySelector('.flex.items-center.justify-between.gap-2');
+          if (!meta) return;
+          let b = meta.querySelector(`[data-card-qty="${id}"]`);
+          if (qty > 0) {
+            if (!b) {
+              b = document.createElement('span');
+              b.setAttribute('data-card-qty', id);
+              b.className = 'bg-pine-soft text-pine font-bold px-2 py-0.5 rounded-full tabular-nums';
+              meta.appendChild(b);
+            }
+            b.textContent = `${qty}×`;
+          } else if (b) {
+            b.remove();
+          }
+        });
+      }
+
+      function renderCartUI() {
+        const t = getTotals();
+
+        // Desktop Header
+        const hBtn = document.getElementById('header-cart-btn');
+        const hBadge = document.getElementById('header-cart-badge');
+        const hSub = document.getElementById('header-cart-subtotal');
+        if (hBtn && hBadge && hSub) {
+          hBadge.textContent = t.totalQty;
+          if (t.totalQty > 0) {
+            hBtn.classList.add('bg-pine', 'text-white', 'border-pine');
+            hBtn.classList.remove('bg-surface', 'text-ink', 'border-hairline');
+            hBadge.className = 'tabular-nums text-xs font-bold min-w-[22px] h-[22px] px-1.5 rounded-full inline-flex items-center justify-center bg-white text-pine';
+            hSub.textContent = formatRupiah(t.subtotal);
+            hSub.classList.remove('hidden');
+          } else {
+            hBtn.classList.remove('bg-pine', 'text-white', 'border-pine');
+            hBtn.classList.add('bg-surface', 'text-ink', 'border-hairline');
+            hBadge.className = 'tabular-nums text-xs font-bold min-w-[22px] h-[22px] px-1.5 rounded-full inline-flex items-center justify-center bg-subtle text-muted';
+            hSub.classList.add('hidden');
+          }
+        }
+
+        // Mobile Floating Bar layered morph
+        const emptyLayer = document.getElementById('floating-layer-empty');
+        const filledLayer = document.getElementById('floating-layer-filled');
+        const fBadge = document.getElementById('floating-cart-badge');
+        const fLabel = document.getElementById('floating-item-label');
+        const fSub = document.getElementById('floating-subtotal');
+        if (emptyLayer && filledLayer && fBadge && fLabel && fSub) {
+          fBadge.textContent = t.totalQty;
+          fLabel.textContent = `${t.totalQty} item`;
+          fSub.textContent = formatRupiah(t.subtotal);
+          if (t.totalQty > 0) {
+            emptyLayer.classList.add('opacity-0', 'pointer-events-none');
+            filledLayer.classList.remove('opacity-0', 'pointer-events-none');
+          } else {
+            emptyLayer.classList.remove('opacity-0', 'pointer-events-none');
+            filledLayer.classList.add('opacity-0', 'pointer-events-none');
+          }
+        }
+      }
+
+      /* =====================================================================
+         10. ORDER DRAWER (FLIP REMOVAL + GPU DIGIT TICKER)
+         ===================================================================== */
+      function openOrderDrawer(trigger) {
+        lastTriggerEl = trigger || document.activeElement;
+        const d = document.getElementById('order-drawer');
+        const sc = document.getElementById('drawer-backdrop');
+        const panel = document.getElementById('order-drawer-panel');
+        if (!d || !sc || !panel) return;
+        renderDrawer();
+        d.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        requestAnimationFrame(() => {
+          sc.classList.add('is-open');
+          panel.classList.add('is-open');
+        });
+        setTimeout(() => document.getElementById('drawer-close-btn')?.focus(), 80);
+      }
+
+      function closeOrderDrawer() {
+        const d = document.getElementById('order-drawer');
+        const sc = document.getElementById('drawer-backdrop');
+        const panel = document.getElementById('order-drawer-panel');
+        if (!d || d.classList.contains('hidden')) return;
+        sc.classList.remove('is-open');
+        panel.classList.remove('is-open');
+        setTimeout(() => {
+          d.classList.add('hidden');
+          document.body.style.overflow = '';
+          lastTriggerEl?.focus?.();
+        }, 360);
+      }
+
+      /* Pure-GPU FLIP Item Removal */
+      function removeRowFLIP(key, rowEl) {
+        const idx = state.cart.findIndex((r) => r.key === key);
+        if (idx === -1) return;
+        const removed = { ...state.cart[idx] };
+        const item = MENU_ITEMS.find((m) => m.id === removed.itemId);
+
+        const body = document.getElementById('drawer-body');
+        if (!rowEl || !body || prefersReduced.matches) {
+          state.cart = state.cart.filter((r) => r.key !== key);
+          saveState();
+          updateCardBadges();
+          renderCartUI();
+          renderDrawer();
+          return;
+        }
+
+        // Step 1: Exit animation
+        rowEl.classList.add('is-exiting');
+        setTimeout(() => {
+          // Step 2: FIRST
+          const rowsBefore = Array.from(body.querySelectorAll('.cart-row'));
+          const firstTops = new Map();
+          rowsBefore.forEach((el) => firstTops.set(el.dataset.key, el.getBoundingClientRect().top));
+
+          // Step 3: Remove & update DOM
+          state.cart = state.cart.filter((r) => r.key !== key);
+          saveState();
+          updateCardBadges();
+          renderCartUI();
+          renderDrawer();
+
+          // Step 4: INVERT
+          const rowsAfter = Array.from(body.querySelectorAll('.cart-row'));
+          rowsAfter.forEach((el) => {
+            const oldTop = firstTops.get(el.dataset.key);
+            if (oldTop === undefined) return;
+            const deltaY = oldTop - el.getBoundingClientRect().top;
+            if (deltaY !== 0) {
+              el.style.transition = 'none';
+              el.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+            }
+          });
+
+          // Step 5: PLAY
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              rowsAfter.forEach((el) => {
+                el.style.transition = 'transform 300ms var(--ease-natural)';
+                el.style.transform = 'translate3d(0, 0, 0)';
+              });
+            });
+          });
+
+          // Undo Toast
+          undoSlot = { entry: removed, index: idx };
+          showToast(`${item ? item.name : 'Menu'} dihapus`, {
+            undoLabel: 'Batalkan',
+            duration: 4200,
+            onUndo: () => {
+              if (!undoSlot) return;
+              state.cart.splice(Math.min(undoSlot.index, state.cart.length), 0, undoSlot.entry);
+              undoSlot = null;
+              saveState();
+              updateCardBadges();
+              renderCartUI();
+              if (!document.getElementById('order-drawer')?.classList.contains('hidden')) renderDrawer();
+            }
+          });
+        }, 215);
+      }
+
+      function renderDrawer(nameErr = false) {
+        const sub = document.getElementById('drawer-subtitle');
+        const body = document.getElementById('drawer-body');
+        const footer = document.getElementById('drawer-footer');
+        const clearBtn = document.getElementById('drawer-clear-btn');
+        if (!sub || !body || !footer) return;
+
+        const t = getTotals();
+        sub.textContent = `${t.totalQty} item · ${state.serviceMode === 'dine-in' ? `Meja ${state.tableNumber}` : 'Bawa pulang'}`;
+        clearBtn?.classList.toggle('hidden', state.cart.length === 0);
+
+        if (state.cart.length === 0) {
+          body.innerHTML = `
+            <div class="py-16 text-center flex flex-col items-center">
+              <div class="w-14 h-14 rounded-full bg-subtle text-muted flex items-center justify-center mb-3">
+                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M6 7h12l-1 13H7L6 7Z" stroke-linejoin="round"/><path d="M9 7a3 3 0 0 1 6 0" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <p class="font-display font-bold text-base text-ink">Keranjang masih kosong</p>
+              <p class="text-xs text-muted mt-1 max-w-[240px]">Pilih kopi, teh, atau hidangan dapur dari menu untuk mulai memesan.</p>
+            </div>
+          `;
+          footer.innerHTML = `<button type="button" id="drawer-browse-btn" class="w-full py-3 rounded-full bg-subtle text-ink text-sm font-semibold focus-ring">Jelajahi Menu</button>`;
+          document.getElementById('drawer-browse-btn')?.addEventListener('click', closeOrderDrawer);
+          return;
+        }
+
+        body.innerHTML = `
+          <!-- Synced Segmented Control -->
+          <div class="space-y-2.5">
+            <div id="drawer-mode-switch" class="mode-switch" data-mode="${state.serviceMode}" role="group" aria-label="Tipe pesanan">
+              <span class="mode-pill" aria-hidden="true"></span>
+              <button type="button" data-mode-btn="dine-in" aria-pressed="${state.serviceMode === 'dine-in'}" class="mode-btn py-2 text-xs font-semibold ${state.serviceMode === 'dine-in' ? 'text-ink' : 'text-muted'} focus-ring rounded-full">Makan di tempat</button>
+              <button type="button" data-mode-btn="takeaway" aria-pressed="${state.serviceMode === 'takeaway'}" class="mode-btn py-2 text-xs font-semibold ${state.serviceMode === 'takeaway' ? 'text-ink' : 'text-muted'} focus-ring rounded-full">Bawa pulang</button>
+            </div>
+            ${state.serviceMode === 'dine-in' ? `
+              <div class="flex items-center justify-between text-xs">
+                <label for="drawer-table-select" class="text-muted font-medium">Pilih nomor meja</label>
+                <select id="drawer-table-select" class="bg-surface border border-hairline rounded-lg px-3 py-1.5 text-xs font-bold text-ink tabular-nums focus-ring">
+                  ${Array.from({ length: 18 }, (_, i) => String(i + 1).padStart(2, '0'))
+                    .map((n) => `<option value="${n}" ${state.tableNumber === n ? 'selected' : ''}>Meja ${n}</option>`).join('')}
+                </select>
+              </div>
+            ` : `<p class="text-xs text-pine font-medium bg-pine-soft rounded-lg px-3 py-2">Siap diambil dalam estimasi 10–15 menit setelah konfirmasi.</p>`}
+          </div>
+
+          <!-- Cart Items -->
+          <div class="divide-y divide-hairline -mx-5 px-5 border-y border-hairline">
+            ${state.cart.map((entry) => {
+              const item = MENU_ITEMS.find((m) => m.id === entry.itemId);
+              if (!item) return '';
+              const chips = item.type === 'drink' ? DRINK_QUICK_NOTES : FOOD_QUICK_NOTES;
+              return `
+                <div class="cart-row py-4" data-key="${escapeHtml(entry.key)}">
+                  <div class="flex gap-3 items-start">
+                    <div class="w-16 h-12 rounded-lg shrink-0 overflow-hidden p-1 flex items-center justify-center" style="background-color: ${item.artBg}">${getMenuSVG(item)}</div>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-start justify-between gap-2">
+                        <h3 class="text-sm font-semibold text-ink leading-snug">${escapeHtml(item.name)}</h3>
+                        <button type="button" data-del="${escapeHtml(entry.key)}" class="text-muted hover:text-danger p-1 -mr-1 -mt-1 rounded focus-ring" aria-label="Hapus ${escapeHtml(item.name)}">
+                          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                      </div>
+                      <p class="text-[11px] text-muted mt-0.5">${escapeHtml(entry.optionsLabel)}</p>
+                      <div class="mt-2.5 flex items-center justify-between gap-2">
+                        <div class="inline-flex items-center gap-1 bg-pine-soft rounded-full p-0.5 border border-pine/15">
+                          <button type="button" data-dec="${escapeHtml(entry.key)}" class="qty-btn w-8 h-8 rounded-full bg-surface text-ink flex items-center justify-center focus-ring" aria-label="Kurangi jumlah ${escapeHtml(item.name)}">−</button>
+                          <span data-q="${escapeHtml(entry.key)}" class="tabular-nums text-xs font-bold text-pine min-w-[20px] text-center inline-block">${entry.qty}</span>
+                          <button type="button" data-inc="${escapeHtml(entry.key)}" class="qty-btn w-8 h-8 rounded-full bg-pine text-white flex items-center justify-center focus-ring" aria-label="Tambah jumlah ${escapeHtml(item.name)}">+</button>
+                        </div>
+                        <span data-sub="${escapeHtml(entry.key)}" class="font-display font-bold text-sm text-ink tabular-nums">${formatRupiah(entry.unitPrice * entry.qty)}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Catatan Inline -->
+                  <div class="mt-2.5 pl-[76px]">
+                    <input
+                      type="text"
+                      maxlength="80"
+                      value="${escapeHtml(entry.note)}"
+                      data-note="${escapeHtml(entry.key)}"
+                      placeholder="Catatan (misal: es sedikit)..."
+                      aria-label="Catatan untuk ${escapeHtml(item.name)}"
+                      class="w-full bg-canvas border border-hairline rounded-lg px-2.5 py-1.5 text-xs text-ink focus-ring focus:bg-surface"
+                    />
+                    <div class="flex flex-wrap gap-1.5 mt-1.5">
+                      ${chips.map((c) => `<button type="button" data-chip="${escapeHtml(entry.key)}" data-val="${escapeHtml(c)}" class="px-2 py-0.5 rounded-full text-[11px] bg-subtle text-muted hover:text-pine focus-ring">+ ${escapeHtml(c)}</button>`).join('')}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Nama Pemesan -->
+          <div>
+            <label for="drawer-name" class="block text-xs font-semibold text-ink mb-1.5">Nama pemesan</label>
+            <input id="drawer-name" type="text" value="${escapeHtml(state.customerName)}" placeholder="Contoh: Raka" class="w-full bg-surface border ${nameErr ? 'border-danger' : 'border-hairline'} rounded-lg px-3 py-2 text-sm text-ink focus-ring" />
+            ${nameErr ? `<p class="mt-1 text-xs text-danger font-medium">Mohon isi nama pemesan terlebih dahulu.</p>` : ''}
+          </div>
+
+          <!-- Promo Code -->
+          <div>
+            <label for="drawer-promo" class="block text-xs font-semibold text-ink mb-1.5">Kode promo</label>
+            <form id="drawer-promo-form" class="flex gap-2">
+              <input id="drawer-promo" type="text" value="${state.promoCode ? escapeHtml(state.promoCode) : ''}" placeholder="SELAPAGI atau HEMAT10" class="flex-1 bg-surface border border-hairline rounded-lg px-3 py-2 text-xs text-ink focus-ring" />
+              ${state.promoCode
+                ? `<button type="button" id="promo-remove" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-danger-soft text-danger focus-ring">Hapus</button>`
+                : `<button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-surface border border-hairline text-ink focus-ring">Pakai</button>`}
+            </form>
+            ${promoMsg.text ? `<p class="mt-1.5 text-[11px] font-medium ${promoMsg.type === 'err' ? 'text-danger' : 'text-pine'}">${escapeHtml(promoMsg.text)}</p>` : ''}
+          </div>
+
+          <!-- Metode Pembayaran -->
+          <div>
+            <p class="text-xs font-semibold text-ink mb-2">Metode pembayaran</p>
+            <div class="grid grid-cols-3 gap-2">
+              ${['QRIS', 'Kartu', 'Tunai di Kasir'].map((m) => `
+                <label class="flex items-center justify-center text-center p-2.5 rounded-xl border text-xs font-semibold cursor-pointer ${state.paymentMethod === m ? 'bg-pine-soft border-pine text-pine' : 'bg-surface border-hairline text-ink'}">
+                  <input type="radio" name="pay" value="${m}" ${state.paymentMethod === m ? 'checked' : ''} class="sr-only" />
+                  <span>${m}</span>
+                </label>`).join('')}
+            </div>
+          </div>
+
+          <!-- Ringkasan Harga -->
+          <div id="drawer-totals-box" class="bg-canvas rounded-xl p-3.5 border border-hairline space-y-1.5 text-xs">
+            <div class="flex justify-between text-muted"><span>Subtotal</span><span class="tabular-nums text-ink font-medium">${formatRupiah(t.subtotal)}</span></div>
+            ${t.discount > 0 ? `<div class="flex justify-between text-pine font-medium"><span>Diskon Promo</span><span class="tabular-nums">−${formatRupiah(t.discount)}</span></div>` : ''}
+            <div class="flex justify-between text-muted"><span>Pajak PB1 (10%)</span><span class="tabular-nums text-ink font-medium">${formatRupiah(t.tax)}</span></div>
+            <div class="flex justify-between items-baseline pt-2 border-t border-hairline text-ink">
+              <span class="text-sm font-bold">Total Bayar</span>
+              <span class="font-display font-bold text-base tabular-nums">${formatRupiah(t.total)}</span>
+            </div>
+          </div>
+        `;
+
+        footer.innerHTML = `
+          <button type="button" id="drawer-submit-btn" class="w-full min-h-[46px] rounded-full bg-pine hover:bg-pine-hover text-white text-sm font-semibold focus-ring tabular-nums">
+            Buat Pesanan · ${formatRupiah(t.total)}
+          </button>
+        `;
+
+        // Bindings
+        body.querySelectorAll('[data-mode-btn]').forEach((b) => b.addEventListener('click', () => setServiceMode(b.dataset.modeBtn)));
+        body.querySelector('#drawer-table-select')?.addEventListener('change', (e) => {
+          state.tableNumber = e.target.value;
+          saveState();
+          renderServiceModeUI();
+          sub.textContent = `${t.totalQty} item · Meja ${state.tableNumber}`;
+        });
+
+        body.querySelectorAll('[data-inc]').forEach((b) => b.addEventListener('click', () => {
+          const key = b.dataset.inc;
+          const row = state.cart.find((r) => r.key === key);
+          const item = row && MENU_ITEMS.find((m) => m.id === row.itemId);
+          if (!row || !item) return;
+          if (getItemQty(item.id) >= item.stock) return showToast(`Stok tersisa ${item.stock}`);
+          row.qty += 1;
+          saveState();
+          updateCardBadges();
+          renderCartUI();
+          renderDrawer();
+          const q = body.querySelector(`[data-q="${key}"]`);
+          const rEl = body.querySelector(`.cart-row[data-key="${key}"]`);
+          q?.classList.add('digit-up');
+          rEl?.classList.add('row-pulse');
+          body.querySelector('#drawer-totals-box')?.classList.add('total-pop');
+        }));
+
+        body.querySelectorAll('[data-dec]').forEach((b) => b.addEventListener('click', () => {
+          const key = b.dataset.dec;
+          const row = state.cart.find((r) => r.key === key);
+          if (!row) return;
+          if (row.qty <= 1) {
+            removeRowFLIP(key, body.querySelector(`.cart-row[data-key="${key}"]`));
+          } else {
+            row.qty -= 1;
+            saveState();
+            updateCardBadges();
+            renderCartUI();
+            renderDrawer();
+            const q = body.querySelector(`[data-q="${key}"]`);
+            q?.classList.add('digit-down');
+            body.querySelector('#drawer-totals-box')?.classList.add('total-pop');
+          }
+        }));
+
+        body.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
+          const key = b.dataset.del;
+          removeRowFLIP(key, body.querySelector(`.cart-row[data-key="${key}"]`));
+        }));
+
+        body.querySelectorAll('[data-note]').forEach((inp) => inp.addEventListener('input', () => {
+          const r = state.cart.find((x) => x.key === inp.dataset.note);
+          if (r) { r.note = inp.value; saveState(); }
+        }));
+
+        body.querySelectorAll('[data-chip]').forEach((ch) => ch.addEventListener('click', () => {
+          const r = state.cart.find((x) => x.key === ch.dataset.chip);
+          if (!r) return;
+          const v = ch.dataset.val;
+          if (!r.note.toLowerCase().includes(v.toLowerCase())) {
+            r.note = (r.note ? `${r.note}, ${v}` : v).slice(0, 80);
+            saveState();
+            const inp = body.querySelector(`[data-note="${r.key}"]`);
+            if (inp) inp.value = r.note;
+          }
+        }));
+
+        body.querySelector('#drawer-name')?.addEventListener('input', (e) => { state.customerName = e.target.value; saveState(); });
+
+        body.querySelector('#drawer-promo-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const code = (body.querySelector('#drawer-promo')?.value || '').trim().toUpperCase();
+          if (!PROMOS[code]) promoMsg = { type: 'err', text: 'Kode tidak valid. Coba SELAPAGI atau HEMAT10.' };
+          else if (getTotals().subtotal < PROMOS[code].minSubtotal) promoMsg = { type: 'err', text: `Minimal belanja ${formatRupiah(PROMOS[code].minSubtotal)}.` };
+          else { state.promoCode = code; promoMsg = { type: 'ok', text: `${PROMOS[code].label} aktif.` }; saveState(); }
+          renderDrawer();
+        });
+        body.querySelector('#promo-remove')?.addEventListener('click', () => {
+          state.promoCode = null; promoMsg = { type: null, text: '' }; saveState(); renderDrawer();
+        });
+        body.querySelectorAll('input[name="pay"]').forEach((r) => r.addEventListener('change', (e) => {
+          state.paymentMethod = e.target.value; saveState(); renderDrawer();
+        }));
+
+        document.getElementById('drawer-submit-btn')?.addEventListener('click', () => {
+          if (!state.customerName.trim()) {
+            renderDrawer(true);
+            document.getElementById('drawer-name')?.focus();
+            return;
+          }
+          const totals = getTotals();
+          const order = {
+            code: `SL-${Math.floor(1000 + Math.random() * 8999)}`,
+            time: new Date().toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WIB',
+            customerName: state.customerName.trim(),
+            serviceMode: state.serviceMode,
+            tableNumber: state.tableNumber,
+            paymentMethod: state.paymentMethod,
+            items: state.cart.map((c) => {
+              const m = MENU_ITEMS.find((x) => x.id === c.itemId);
+              return { name: m?.name || 'Menu', qty: c.qty, unitPrice: c.unitPrice, optionsLabel: c.optionsLabel, note: c.note };
+            }),
+            ...totals
+          };
+          state.lastOrder = order;
+          saveState();
+          orderStep = 0;
+          closeOrderDrawer();
+          setTimeout(() => openReceiptModal(order), 260);
+        });
+      }
+
+      /* =====================================================================
+         11. CUSTOMIZATION MODAL
+         ===================================================================== */
+      function openItemModal(itemId, trigger) {
+        const item = MENU_ITEMS.find((m) => m.id === itemId);
+        if (!item || item.stock === 0) return;
+        lastTriggerEl = trigger || document.activeElement;
+        const isDrink = item.type === 'drink';
+        const draft = { qty: 1, temp: 'Dingin', size: 'Regular', sugar: 'Normal', spice: 'Tidak pedas', addons: [], note: '' };
+        const modal = document.getElementById('item-modal');
+        const sc = document.getElementById('item-modal-backdrop');
+        const card = document.getElementById('item-modal-card');
+        const content = document.getElementById('item-modal-content');
+
+        function calc() {
+          let extra = 0;
+          const lbl = [];
+          if (isDrink) {
+            lbl.push(draft.temp, draft.size, draft.sugar);
+            const sz = DRINK_OPTIONS.size.find((x) => x.id === draft.size);
+            if (sz) extra += sz.delta;
+            draft.addons.forEach((a) => {
+              const f = DRINK_OPTIONS.addons.find((x) => x.id === a);
+              if (f) { lbl.push(f.id); extra += f.delta; }
+            });
+          } else {
+            lbl.push(draft.spice);
+            draft.addons.forEach((a) => {
+              const f = FOOD_OPTIONS.addons.find((x) => x.id === a);
+              if (f) { lbl.push(f.id); extra += f.delta; }
+            });
+          }
+          const unitPrice = item.price + extra;
+          return { unitPrice, total: unitPrice * draft.qty, label: lbl.join(' · ') };
+        }
+
+        function grp(title, k, arr, cur) {
+          return `<div><p class="text-xs font-semibold text-ink mb-2">${title}</p><div class="flex flex-wrap gap-2">
+            ${arr.map((o) => `<button type="button" data-mg="${k}" data-mv="${o.id}" aria-pressed="${o.id === cur}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border focus-ring ${o.id === cur ? 'bg-pine text-white border-pine' : 'bg-surface text-ink border-hairline'}">${o.id}${o.delta ? ` +${formatRupiah(o.delta)}` : ''}</button>`).join('')}
+          </div></div>`;
+        }
+
+        function draw() {
+          const c = calc();
+          const addons = isDrink ? DRINK_OPTIONS.addons : FOOD_OPTIONS.addons;
+          const qNotes = isDrink ? DRINK_QUICK_NOTES : FOOD_QUICK_NOTES;
+          content.innerHTML = `
+            <div class="relative aspect-[16/10] w-full shrink-0 flex items-center justify-center p-4" style="background-color: ${item.artBg}">
+              <div class="w-56 h-full flex items-center justify-center">${getMenuSVG(item)}</div>
+              <button type="button" id="im-close" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-surface border border-hairline text-ink flex items-center justify-center focus-ring" aria-label="Tutup modal">✕</button>
+            </div>
+            <div class="p-5 overflow-y-auto flex-1 space-y-4">
+              <div>
+                <div class="flex items-center gap-2 mb-1"><span class="text-xs text-muted">${escapeHtml(item.category)}</span>${renderStockBadge(item.stock)}</div>
+                <h2 id="item-modal-title" class="font-display font-bold text-xl text-ink">${escapeHtml(item.name)}</h2>
+                <p class="text-sm text-muted mt-1">${escapeHtml(item.description)}</p>
+              </div>
+              ${isDrink ? grp('Suhu', 'temp', DRINK_OPTIONS.temp, draft.temp) + grp('Ukuran', 'size', DRINK_OPTIONS.size, draft.size) + grp('Tingkat Gula', 'sugar', DRINK_OPTIONS.sugar, draft.sugar) : grp('Level Pedas', 'spice', FOOD_OPTIONS.spice, draft.spice)}
+              <div>
+                <p class="text-xs font-semibold text-ink mb-2">Topping Opsional</p>
+                <div class="space-y-2">${addons.map((a) => `
+                  <label class="flex items-center justify-between px-3 py-2 rounded-xl border cursor-pointer ${draft.addons.includes(a.id) ? 'bg-pine-soft/60 border-pine' : 'border-hairline'}">
+                    <span class="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" data-ma="${a.id}" ${draft.addons.includes(a.id) ? 'checked' : ''} class="accent-[#1B4D3E]" />${a.id}</span>
+                    <span class="text-xs text-muted tabular-nums">+${formatRupiah(a.delta)}</span>
+                  </label>`).join('')}
+                </div>
+              </div>
+              <div>
+                <label for="im-note" class="block text-xs font-semibold text-ink mb-1.5">Catatan</label>
+                <input id="im-note" type="text" maxlength="80" value="${escapeHtml(draft.note)}" placeholder="Contoh: es sedikit, gula dipisah..." class="w-full bg-canvas border border-hairline rounded-lg px-3 py-2 text-xs focus-ring" />
+                <div class="flex flex-wrap gap-1.5 mt-1.5">${qNotes.map((n) => `<button type="button" data-qn="${n}" class="px-2.5 py-0.5 rounded-full text-[11px] bg-subtle text-muted hover:text-pine">+ ${n}</button>`).join('')}</div>
+              </div>
+            </div>
+            <div class="p-4 border-t border-hairline bg-surface flex items-center gap-3 shrink-0">
+              <div class="inline-flex items-center gap-1 bg-pine-soft rounded-full p-1">
+                <button type="button" id="im-dec" class="qty-btn w-8 h-8 rounded-full bg-surface text-ink font-bold focus-ring" aria-label="Kurangi jumlah">−</button>
+                <span class="tabular-nums text-sm font-bold text-pine min-w-[22px] text-center">${draft.qty}</span>
+                <button type="button" id="im-inc" class="qty-btn w-8 h-8 rounded-full bg-pine text-white font-bold focus-ring" aria-label="Tambah jumlah">+</button>
+              </div>
+              <button type="button" id="im-add" class="flex-1 min-h-[44px] bg-pine hover:bg-pine-hover text-white text-sm font-semibold rounded-full tabular-nums focus-ring">
+                Tambah ke Pesanan · ${formatRupiah(c.total)}
+              </button>
+            </div>
+          `;
+          content.querySelector('#im-close').addEventListener('click', closeItemModal);
+          content.querySelectorAll('[data-mg]').forEach((b) => b.addEventListener('click', () => { draft[b.dataset.mg] = b.dataset.mv; draw(); }));
+          content.querySelectorAll('[data-ma]').forEach((cb) => cb.addEventListener('change', () => {
+            if (cb.checked) draft.addons.push(cb.dataset.ma);
+            else draft.addons = draft.addons.filter((x) => x !== cb.dataset.ma);
+            draw();
+          }));
+          content.querySelector('#im-note').addEventListener('input', (e) => { draft.note = e.target.value; });
+          content.querySelectorAll('[data-qn]').forEach((b) => b.addEventListener('click', () => {
+            const v = b.dataset.qn;
+            if (!draft.note.toLowerCase().includes(v.toLowerCase())) { draft.note = (draft.note ? `${draft.note}, ${v}` : v).slice(0, 80); draw(); }
+          }));
+          content.querySelector('#im-dec').addEventListener('click', () => { if (draft.qty > 1) { draft.qty--; draw(); } });
+          content.querySelector('#im-inc').addEventListener('click', () => { if (draft.qty < item.stock) { draft.qty++; draw(); } });
+          content.querySelector('#im-add').addEventListener('click', () => {
+            const f = calc();
+            const key = `${item.id}__${f.label}__${draft.note}`;
+            const ex = state.cart.find((r) => r.key === key);
+            if (ex) ex.qty += draft.qty;
+            else state.cart.push({ key, itemId: item.id, qty: draft.qty, optionsLabel: f.label, unitPrice: f.unitPrice, note: draft.note });
+            saveState();
+            updateCardBadges();
+            renderCartUI();
+            triggerCartSpring();
+            showToast(`${draft.qty}× ${item.name} ditambahkan`);
+            closeItemModal();
+          });
+        }
+
+        draw();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+        requestAnimationFrame(() => { sc.classList.add('is-open'); card.classList.add('is-open'); });
+      }
+
+      function closeItemModal() {
+        const modal = document.getElementById('item-modal');
+        const sc = document.getElementById('item-modal-backdrop');
+        const card = document.getElementById('item-modal-card');
+        if (!modal || modal.classList.contains('hidden')) return;
+        sc.classList.remove('is-open');
+        card.classList.remove('is-open');
+        setTimeout(() => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          document.body.style.overflow = '';
+          lastTriggerEl?.focus?.();
+        }, 280);
+      }
+
+      /* =====================================================================
+         12. DIGITAL RECEIPT MODAL (PURE GPU PROGRESS BAR scaleX)
+         ===================================================================== */
+      function openReceiptModal(order) {
+        const modal = document.getElementById('receipt-modal');
+        const sc = document.getElementById('receipt-modal-backdrop');
+        const card = document.getElementById('receipt-modal-card');
+        const content = document.getElementById('receipt-modal-content');
+        const steps = ['Diterima', 'Sedang Diramu', 'Siap Disajikan'];
+
+        function draw() {
+          const sx = orderStep === 0 ? 0.05 : orderStep === 1 ? 0.5 : 1;
+          content.innerHTML = `
+            <div class="text-center pb-4 border-b border-dashed border-hairline">
+              <div class="w-12 h-12 rounded-full bg-pine-soft text-pine mx-auto flex items-center justify-center mb-2">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path class="check-stroke" d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <h2 id="receipt-modal-title" class="font-display font-bold text-xl text-ink">Pesanan Diterima</h2>
+              <p class="text-xs text-muted mt-0.5 tabular-nums">${escapeHtml(order.code)} · ${escapeHtml(order.time)}</p>
+            </div>
+
+            <div class="py-3 border-b border-dashed border-hairline text-xs space-y-1">
+              <div class="flex justify-between"><span class="text-muted">Nama</span><span class="font-semibold text-ink">${escapeHtml(order.customerName)}</span></div>
+              <div class="flex justify-between"><span class="text-muted">Layanan</span><span class="font-semibold text-ink">${order.serviceMode === 'dine-in' ? `Makan di tempat · Meja ${escapeHtml(order.tableNumber)}` : 'Bawa pulang'}</span></div>
+              <div class="flex justify-between"><span class="text-muted">Pembayaran</span><span class="font-semibold text-pine">${escapeHtml(order.paymentMethod)}</span></div>
+            </div>
+
+            <!-- Interactive Order Progress Stepper (scaleX pure GPU) -->
+            <div class="py-4 border-b border-dashed border-hairline no-print">
+              <div class="relative flex items-center justify-between">
+                <div class="absolute left-3 right-3 top-2.5 h-1 bg-subtle rounded-full overflow-hidden" aria-hidden="true">
+                  <div class="h-full bg-pine origin-left transition-transform duration-500" style="transform: scaleX(${sx})"></div>
+                </div>
+                ${steps.map((s, idx) => `
+                  <div class="relative z-10 flex flex-col items-center gap-1">
+                    <span class="w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center ${idx <= orderStep ? 'bg-pine text-white' : 'bg-subtle text-muted'}">${idx <= orderStep ? '✓' : idx + 1}</span>
+                    <span class="text-[10px] font-semibold ${idx <= orderStep ? 'text-ink' : 'text-muted'}">${s}</span>
+                  </div>`).join('')}
+              </div>
+              <div class="text-center mt-3">
+                <button type="button" id="rc-step" ${orderStep >= 2 ? 'disabled' : ''} class="text-xs font-semibold text-pine focus-ring rounded px-2 py-1">
+                  ${orderStep >= 2 ? 'Pesanan siap disajikan' : 'Simulasikan Progres'}
+                </button>
+              </div>
+            </div>
+
+            <div class="py-3 border-b border-dashed border-hairline space-y-2 text-xs">
+              ${order.items.map((it) => `
+                <div class="flex justify-between gap-2">
+                  <div><p class="font-semibold text-ink"><span class="tabular-nums">${it.qty}×</span> ${escapeHtml(it.name)}</p><p class="text-[11px] text-muted">${escapeHtml(it.optionsLabel)}</p>${it.note ? `<p class="text-[11px] italic text-amber">${escapeHtml(it.note)}</p>` : ''}</div>
+                  <span class="font-semibold tabular-nums shrink-0">${formatRupiah(it.unitPrice * it.qty)}</span>
+                </div>`).join('')}
+            </div>
+
+            <div class="py-3 space-y-1 text-xs">
+              <div class="flex justify-between text-muted"><span>Subtotal</span><span class="tabular-nums text-ink">${formatRupiah(order.subtotal)}</span></div>
+              ${order.discount > 0 ? `<div class="flex justify-between text-pine"><span>Diskon Promo</span><span class="tabular-nums">−${formatRupiah(order.discount)}</span></div>` : ''}
+              <div class="flex justify-between text-muted"><span>Pajak PB1 (10%)</span><span class="tabular-nums text-ink">${formatRupiah(order.tax)}</span></div>
+              <div class="flex justify-between pt-2 border-t border-hairline font-bold text-ink text-sm"><span>Total Bayar</span><span class="font-display text-base tabular-nums">${formatRupiah(order.total)}</span></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-2 no-print">
+              <button type="button" id="rc-copy" class="py-2.5 rounded-full border border-hairline text-xs font-semibold text-ink focus-ring">Salin Struk</button>
+              <button type="button" id="rc-print" class="py-2.5 rounded-full border border-hairline text-xs font-semibold text-ink focus-ring">Cetak</button>
+            </div>
+            <button type="button" id="rc-done" class="mt-2.5 w-full py-3 rounded-full bg-pine text-white text-sm font-semibold focus-ring no-print">Pesan Lagi</button>
+          `;
+
+          content.querySelector('#rc-step')?.addEventListener('click', () => { if (orderStep < 2) { orderStep++; draw(); } });
+          content.querySelector('#rc-copy')?.addEventListener('click', (e) => {
+            const text = `Sela Kopi & Dapur (${order.code})\nTotal: ${formatRupiah(order.total)}\nNama: ${order.customerName}`;
+            if (navigator.clipboard?.writeText) {
+              navigator.clipboard.writeText(text).catch(() => copyFallback(text));
+            } else copyFallback(text);
+            e.currentTarget.textContent = '✓ Tersalin';
+            showToast('Struk berhasil disalin');
+            setTimeout(() => { e.currentTarget.textContent = 'Salin Struk'; }, 1800);
+          });
+          content.querySelector('#rc-print')?.addEventListener('click', () => window.print());
+          content.querySelector('#rc-done')?.addEventListener('click', () => {
+            state.cart = []; state.promoCode = null; promoMsg = { type: null, text: '' };
+            saveState(); updateCardBadges(); renderCartUI(); closeReceiptModal();
+          });
+        }
+
+        draw();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+        requestAnimationFrame(() => { sc.classList.add('is-open'); card.classList.add('is-open'); });
+      }
+
+      function closeReceiptModal() {
+        const modal = document.getElementById('receipt-modal');
+        const sc = document.getElementById('receipt-modal-backdrop');
+        const card = document.getElementById('receipt-modal-card');
+        if (!modal || modal.classList.contains('hidden')) return;
+        sc.classList.remove('is-open');
+        card.classList.remove('is-open');
+        setTimeout(() => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          document.body.style.overflow = '';
+        }, 280);
+      }
+
+      function copyFallback(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) { /* abaikan */ }
+        ta.remove();
+      }
+
+      /* =====================================================================
+         13. INISIALISASI GLOBAL
+         ===================================================================== */
+      function init() {
+        renderServiceModeUI();
+        renderCategoryTabs();
+        renderMenuNow();
+        renderCartUI();
+
+        // Update 3-part pill on resize, ResizeObserver & fonts ready
+        const tablist = document.getElementById('category-tablist');
+        if (tablist && typeof ResizeObserver !== 'undefined') {
+          new ResizeObserver(updateCategoryPill).observe(tablist);
+        }
+        window.addEventListener('resize', updateCategoryPill);
+        document.fonts?.ready?.then(updateCategoryPill);
+
+        // Hero segmented control
+        document.querySelectorAll('#hero-mode-switch [data-mode-btn]').forEach((b) => {
+          b.addEventListener('click', () => setServiceMode(b.dataset.modeBtn));
+        });
+
+        // Search
+        const sd = document.getElementById('search-desktop');
+        const sm = document.getElementById('search-mobile');
+        const cd = document.getElementById('clear-search-desktop');
+        const cm = document.getElementById('clear-search-mobile');
+
+        function setSearch(val) {
+          state.search = val;
+          if (sd && sd.value !== val) sd.value = val;
+          if (sm && sm.value !== val) sm.value = val;
+          cd?.classList.toggle('hidden', !val);
+          cm?.classList.toggle('hidden', !val);
+          if (searchTimer) clearTimeout(searchTimer);
+          searchTimer = setTimeout(renderMenuWithTransition, 150);
+        }
+
+        sd?.addEventListener('input', (e) => setSearch(e.target.value));
+        sm?.addEventListener('input', (e) => setSearch(e.target.value));
+        cd?.addEventListener('click', () => { setSearch(''); sd?.focus(); });
+        cm?.addEventListener('click', () => { setSearch(''); sm?.focus(); });
+
+        document.getElementById('sort-select')?.addEventListener('change', (e) => {
+          state.sortBy = e.target.value;
+          renderMenuWithTransition();
+        });
+
+        document.getElementById('reset-filter-btn')?.addEventListener('click', () => {
+          state.category = 'Semua';
+          state.sortBy = 'popular';
+          const sortEl = document.getElementById('sort-select');
+          if (sortEl) sortEl.value = 'popular';
+          renderCategoryTabs();
+          setSearch('');
+        });
+
+        // Drawer & Modals triggers
+        document.getElementById('header-cart-btn')?.addEventListener('click', (e) => openOrderDrawer(e.currentTarget));
+        document.getElementById('floating-cart-btn')?.addEventListener('click', (e) => openOrderDrawer(e.currentTarget));
+        document.getElementById('drawer-close-btn')?.addEventListener('click', closeOrderDrawer);
+        document.getElementById('drawer-backdrop')?.addEventListener('click', closeOrderDrawer);
+        document.getElementById('drawer-clear-btn')?.addEventListener('click', () => {
+          state.cart = [];
+          saveState();
+          updateCardBadges();
+          renderCartUI();
+          renderDrawer();
+          showToast('Keranjang dikosongkan');
+        });
+        document.getElementById('item-modal-backdrop')?.addEventListener('click', closeItemModal);
+        document.getElementById('receipt-modal-backdrop')?.addEventListener('click', closeReceiptModal);
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+          if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+            e.preventDefault();
+            (window.innerWidth >= 1024 ? sd : sm)?.focus();
+          }
+          if (e.key === 'Escape') {
+            closeItemModal();
+            closeReceiptModal();
+            closeOrderDrawer();
+          }
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
